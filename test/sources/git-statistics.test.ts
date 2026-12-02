@@ -32,7 +32,10 @@ async function gitAs(
 	})
 }
 
-async function commit(cwd: string, message = 'Commit', identity: Identity = {}): Promise<void> {
+async function commit(
+	cwd: string,
+	{ message = 'Commit', ...identity }: Identity & { message?: string } = {},
+): Promise<void> {
 	await gitAs(cwd, identity, 'commit', '-q', '--allow-empty', '-m', message)
 }
 
@@ -132,7 +135,7 @@ describe('git statistics source', () => {
 				await git(root, 'push', '-q', '-u', 'origin', 'main')
 				await git(root, 'fetch', '-q', 'upstream')
 				await git(root, 'reset', '-q', '--hard', 'HEAD~1')
-				await commit(root, 'Diverge')
+				await commit(root, { message: 'Diverge' })
 
 				const result = firstOf(await gitStatsSource.extract({ options: { path: root } }))
 
@@ -172,9 +175,21 @@ describe('git statistics source', () => {
 		})
 
 		it('should read commit history', async () => {
-			await commit(root, 'First', { date: '2020-01-01T12:00:00-05:00', email: 'a@example.com' })
-			await commit(root, 'Second', { date: '2021-01-01T12:00:00-05:00', email: 'b@example.com' })
-			await commit(root, 'Third', { date: '2022-01-01T12:00:00-05:00', email: 'a@example.com' })
+			await commit(root, {
+				date: '2020-01-01T12:00:00-05:00',
+				email: 'a@example.com',
+				message: 'First',
+			})
+			await commit(root, {
+				date: '2021-01-01T12:00:00-05:00',
+				email: 'b@example.com',
+				message: 'Second',
+			})
+			await commit(root, {
+				date: '2022-01-01T12:00:00-05:00',
+				email: 'a@example.com',
+				message: 'Third',
+			})
 
 			const result = firstOf(await gitStatsSource.extract({ options: { path: root } }))
 
@@ -187,9 +202,9 @@ describe('git statistics source', () => {
 		})
 
 		it('should summarize tags', async () => {
-			await commit(root, 'First', { date: '2020-01-01T12:00:00-05:00' })
+			await commit(root, { date: '2020-01-01T12:00:00-05:00', message: 'First' })
 			await gitAs(root, { date: '2021-01-01T12:00:00-05:00' }, 'tag', '-a', 'v10.0.0', '-m', 'Ten')
-			await commit(root, 'Second', { date: '2022-01-01T12:00:00-05:00' })
+			await commit(root, { date: '2022-01-01T12:00:00-05:00', message: 'Second' })
 			await git(root, 'tag', 'v2')
 			await git(root, 'tag', 'v2.0.0')
 

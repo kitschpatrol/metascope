@@ -85,7 +85,6 @@ export const nodeNpmRegistrySource = defineSource<'nodeNpmRegistry'>({
 						return await packageJson(name, { fullMetadata: true })
 					} catch {
 						// Return undefined if package metadata lookup fails
-						// eslint-disable-next-line unicorn/no-useless-undefined
 						return undefined
 					}
 				})(),

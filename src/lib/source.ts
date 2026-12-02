@@ -85,14 +85,14 @@ export type MetadataSource<K extends SourceName = SourceName> = {
 	 */
 	phase: number
 	/** Discover inputs for this source. Returns file paths, URLs, or identifiers. */
-	discover?(context: SourceContext): Promise<string[]>
+	discover?: (context: SourceContext) => Promise<string[]>
 	/** Parse a single input and return a single result, or undefined to skip. */
-	parse?(input: string, context: SourceContext): Promise<SourceRecordOf<K> | undefined>
+	parse?: (input: string, context: SourceContext) => Promise<SourceRecordOf<K> | undefined>
 	/**
 	 * Extract metadata from this source. Returns undefined if the source is not
 	 * available.
 	 */
-	extract(context: SourceContext): Promise<MetadataContext[K]>
+	extract: (context: SourceContext) => Promise<MetadataContext[K]>
 }
 /* eslint-enable perfectionist/sort-object-types */
 
