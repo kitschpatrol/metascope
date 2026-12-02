@@ -1,7 +1,7 @@
 import { cspellConfig } from '@kitschpatrol/cspell-config'
 
 export default cspellConfig({
-	ignorePaths: ['test/fixtures/**/*', 'scripts/data/**/*', 'src/lib/data/**/*', '**/changelog.md'],
+	ignorePaths: ['test/fixtures/**/*', 'scripts/data/**/*', 'src/lib/data/**/*'],
 	words: [
 		'aenthill',
 		'armv',
@@ -19,7 +19,6 @@ export default cspellConfig({
 		'cakir',
 		'cassimon',
 		'certmagic',
-		'chagent',
 		'chocolateys',
 		'cloudtools',
 		'codemetapy',
@@ -85,7 +84,6 @@ export default cspellConfig({
 		'ofxremoteui',
 		'ofxscenemanager',
 		'ofxspeechsynthesizer',
-		'onefetch',
 		'parklines',
 		'peddicord',
 		'pitrich',

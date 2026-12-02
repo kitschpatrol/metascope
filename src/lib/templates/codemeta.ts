@@ -771,18 +771,15 @@ function codemetaPersonsOrOrgsToLd(
  * node.
  */
 function codemetaDependencyToLd(dependency: CodeMetaJsonDependency): CodemetaDependencyLd {
-	return toDependencyLd(
-		dependency.name ?? dependency.identifier ?? '',
-		dependency.version,
-		dependency.identifier,
-		dependency.runtimePlatform,
-		{
-			author: deduplicatePersonsOrOrgs(codemetaPersonsOrOrgsToLd(dependency.author)),
-			codeRepository: dependency.codeRepository,
-			type: dependency.type,
-			url: dependency.url,
-		},
-	)
+	return toDependencyLd(dependency.name ?? dependency.identifier ?? '', {
+		author: deduplicatePersonsOrOrgs(codemetaPersonsOrOrgsToLd(dependency.author)),
+		codeRepository: dependency.codeRepository,
+		identifier: dependency.identifier,
+		runtimePlatform: dependency.runtimePlatform,
+		type: dependency.type,
+		url: dependency.url,
+		version: dependency.version,
+	})
 }
 
 /**
@@ -860,7 +857,9 @@ function collectRuntimeDependencies(sources: {
 
 	// Rust Cargo.toml dependencies
 	fromPackageManager.push(
-		...(sources.cargo?.data.dependencies ?? []).map((d) => toDependencyLd(d.name, d.version)),
+		...(sources.cargo?.data.dependencies ?? []).map((d) =>
+			toDependencyLd(d.name, { version: d.version }),
+		),
 	)
 
 	// Ruby gemspec runtime dependencies
@@ -869,7 +868,7 @@ function collectRuntimeDependencies(sources: {
 			d.dependencies
 				.filter((dependency: { type: string }) => dependency.type === 'runtime')
 				.map((dependency: { name: string; requirements: string[] }) =>
-					toDependencyLd(dependency.name, dependency.requirements.join(', ')),
+					toDependencyLd(dependency.name, { version: dependency.requirements.join(', ') }),
 				),
 		),
 	)
@@ -878,11 +877,10 @@ function collectRuntimeDependencies(sources: {
 	fromPackageManager.push(
 		...collectArrayField(sources.javaPomXml, (d) =>
 			d.dependencies.map((dependency: { artifactId: string; groupId: string; version?: string }) =>
-				toDependencyLd(
-					dependency.artifactId,
-					dependency.version,
-					`${dependency.groupId}:${dependency.artifactId}`,
-				),
+				toDependencyLd(dependency.artifactId, {
+					identifier: `${dependency.groupId}:${dependency.artifactId}`,
+					version: dependency.version,
+				}),
 			),
 		),
 	)
@@ -891,7 +889,7 @@ function collectRuntimeDependencies(sources: {
 	fromPackageManager.push(
 		...collectArrayField(sources.goGoMod, (d) =>
 			d.dependencies.map((dependency: { module: string; version: string }) =>
-				toDependencyLd(dependency.module, dependency.version),
+				toDependencyLd(dependency.module, { version: dependency.version }),
 			),
 		),
 	)
@@ -901,7 +899,7 @@ function collectRuntimeDependencies(sources: {
 	// Arduino depends
 	fromOtherManifests.push(
 		...(sources.arduino?.data.depends ?? []).map((d) =>
-			toDependencyLd(d.name, d.versionConstraint),
+			toDependencyLd(d.name, { version: d.versionConstraint }),
 		),
 	)
 
@@ -915,12 +913,14 @@ function collectRuntimeDependencies(sources: {
 
 	// Cinder requires
 	fromOtherManifests.push(
-		...(sources.cinder?.data.requires ?? []).map((d) => toDependencyLd(d, undefined, d)),
+		...(sources.cinder?.data.requires ?? []).map((d) => toDependencyLd(d, { identifier: d })),
 	)
 
 	// Publiccode.yml dependencies
 	fromOtherManifests.push(
-		...(sources.publiccode?.data.dependencies ?? []).map((d) => toDependencyLd(d.name, d.version)),
+		...(sources.publiccode?.data.dependencies ?? []).map((d) =>
+			toDependencyLd(d.name, { version: d.version }),
+		),
 	)
 
 	return { fromOtherManifests, fromPackageManager }
@@ -959,7 +959,9 @@ function collectDevelopmentDependencies(sources: {
 
 	// Rust dev-dependencies
 	dependencies.push(
-		...(sources.cargo?.data.devDependencies ?? []).map((d) => toDependencyLd(d.name, d.version)),
+		...(sources.cargo?.data.devDependencies ?? []).map((d) =>
+			toDependencyLd(d.name, { version: d.version }),
+		),
 	)
 
 	// Ruby development dependencies
@@ -968,7 +970,7 @@ function collectDevelopmentDependencies(sources: {
 			d.dependencies
 				.filter((dependency: { type: string }) => dependency.type === 'development')
 				.map((dependency: { name: string; requirements: string[] }) =>
-					toDependencyLd(dependency.name, dependency.requirements.join(', ')),
+					toDependencyLd(dependency.name, { version: dependency.requirements.join(', ') }),
 				),
 		),
 	)
@@ -978,11 +980,10 @@ function collectDevelopmentDependencies(sources: {
 		...collectArrayField(sources.javaPomXml, (d) =>
 			d.devDependencies.map(
 				(dependency: { artifactId: string; groupId: string; version?: string }) =>
-					toDependencyLd(
-						dependency.artifactId,
-						dependency.version,
-						`${dependency.groupId}:${dependency.artifactId}`,
-					),
+					toDependencyLd(dependency.artifactId, {
+						identifier: `${dependency.groupId}:${dependency.artifactId}`,
+						version: dependency.version,
+					}),
 			),
 		),
 	)
@@ -1001,7 +1002,7 @@ function objectEntriesToDependencies(
 	return dependencies === undefined
 		? undefined
 		: Object.entries(dependencies).map(([dependencyName, dependencyVersion]) =>
-				toDependencyLd(dependencyName, dependencyVersion),
+				toDependencyLd(dependencyName, { version: dependencyVersion }),
 			)
 }
 
@@ -1014,10 +1015,9 @@ function parsePep508Dependency(dependency: string): CodemetaDependencyLd {
 	const nameMatch = PEP508_NAME_REGEX.exec(trimmed)
 	if (nameMatch) {
 		const dependencyVersion = trimmed.slice(nameMatch[0].length).trim()
-		return toDependencyLd(
-			nameMatch[0],
-			dependencyVersion.length > 0 ? dependencyVersion : undefined,
-		)
+		return toDependencyLd(nameMatch[0], {
+			version: dependencyVersion.length > 0 ? dependencyVersion : undefined,
+		})
 	}
 
 	return toDependencyLd(trimmed)

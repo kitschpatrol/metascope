@@ -231,18 +231,19 @@ function personNames(person: CodemetaPersonOrOrgLd): string[] {
  */
 export function toDependencyLd(
 	name: string,
-	version?: string,
-	identifier?: string,
-	runtimePlatform?: string,
-	details?: {
+	details: {
 		author?: CodemetaPersonOrOrgLd[]
 		codeRepository?: string
+		identifier?: string
+		runtimePlatform?: string
 		type?: CodemetaDependencyLd['@type']
 		url?: string
-	},
+		version?: string
+	} = {},
 ): CodemetaDependencyLd {
+	const { identifier, runtimePlatform, version } = details
 	const dependency: CodemetaDependencyLd = {
-		'@type': details?.type ?? 'SoftwareApplication',
+		'@type': details.type ?? 'SoftwareApplication',
 		name,
 	}
 	if (is.nonEmptyStringAndNotWhitespace(version)) {
@@ -257,15 +258,15 @@ export function toDependencyLd(
 		dependency.runtimePlatform = runtimePlatform
 	}
 
-	if (is.nonEmptyStringAndNotWhitespace(details?.codeRepository)) {
+	if (is.nonEmptyStringAndNotWhitespace(details.codeRepository)) {
 		dependency.codeRepository = details.codeRepository
 	}
 
-	if (is.nonEmptyStringAndNotWhitespace(details?.url)) {
+	if (is.nonEmptyStringAndNotWhitespace(details.url)) {
 		dependency.url = details.url
 	}
 
-	if (details?.author !== undefined && details.author.length > 0) {
+	if (details.author !== undefined && details.author.length > 0) {
 		dependency.author = details.author
 	}
 

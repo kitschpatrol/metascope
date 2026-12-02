@@ -120,7 +120,7 @@ export function parse(filePath: string): Pbxproj | undefined {
 	appTarget ??= target
 
 	// Get build settings from target and project level (Release config preferred)
-	let targetConfig: undefined | { resolveBuildSetting(key: string): unknown }
+	let targetConfig: undefined | { resolveBuildSetting: (key: string) => unknown }
 	let targetSettings: BuildSettings | undefined
 	if (appTarget) {
 		try {
@@ -246,7 +246,7 @@ function getSetting(
  * then fall back to raw value.
  */
 function getResolvedSetting(
-	config: undefined | { resolveBuildSetting(key: string): unknown },
+	config: undefined | { resolveBuildSetting: (key: string) => unknown },
 	targetSettings: BuildSettings | undefined,
 	projectSettings: BuildSettings | undefined,
 	key: string,

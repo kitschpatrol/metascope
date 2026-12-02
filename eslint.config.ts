@@ -2,7 +2,7 @@ import { eslintConfig } from '@kitschpatrol/eslint-config'
 
 export default eslintConfig(
 	{
-		ignores: ['test/fixtures/*', '**/changelog.md'],
+		ignores: ['test/fixtures/*'],
 		ts: {
 			overrides: {
 				'unicorn/name-replacements': [
