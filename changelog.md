@@ -5,11 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
+
+## [0.13.11] - 2026-12-02
 
 ### Fixed
 
 - Preserve supplemental person metadata from matching CodeMeta records, including author, contributor, and maintainer URLs, while keeping ecosystem values and membership authoritative.
+- Preserve separate CodeMeta records, including dependency authors, when people or organizations share a name but have conflicting identities.
+- Update `tinyexec` to 1.4.0 to prevent multibyte characters in Git output from being corrupted when split across chunks.
+
+### Security
+
+- Ship `plist` 5.1.2 in the CLI bundle with safeguards against crafted binary property lists.
+
+### Documentation
+
+- Document chagent’s role in maintaining the changelog and simplify the README guidance on unsolicited pull requests.
+
+### Maintenance
+
+- Update `lognow` and `updates` runtime requirements.
+- Refresh development dependencies, including shared-config, chagent, and Vitest, and adapt internal helpers and lint configuration to the new shared rules.
+- Upgrade pnpm to 12.25.1, add release-age exceptions for development tools, and configure skill installation in `.claude/skills`.
+- Retarget the `glob` override for `unified-engine` and remove the obsolete `minimatch` override for TypeScript ESLint.
+- Update the GitHub Actions used to open dependency update pull requests and publish GitHub releases.
+- Add regression coverage for CodeMeta identity matching, metadata round trips, and person names in frontmatter output.
 
 ## [0.13.10] - 2026-11-16
 
@@ -667,4 +688,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.13.8]: https://github.com/kitschpatrol/metascope/compare/v0.13.7...v0.13.8
 [0.13.9]: https://github.com/kitschpatrol/metascope/compare/v0.13.8...v0.13.9
 [0.13.10]: https://github.com/kitschpatrol/metascope/compare/v0.13.9...v0.13.10
-[Unreleased]: https://github.com/kitschpatrol/metascope/compare/v0.13.10...HEAD
+[0.13.11]: https://github.com/kitschpatrol/metascope/compare/v0.13.10...v0.13.11
