@@ -5,26 +5,26 @@
 				{
 					"language": "JSON",
 					"files": 209,
-					"lines": 41144,
-					"code": 41129,
+					"lines": 41252,
+					"code": 41237,
 					"comments": 0,
 					"blanks": 15
 				},
 				{
 					"language": "YAML",
 					"files": 333,
-					"lines": 41419,
-					"code": 33727,
-					"comments": 1915,
-					"blanks": 5777
+					"lines": 41642,
+					"code": 33948,
+					"comments": 1919,
+					"blanks": 5775
 				},
 				{
 					"language": "TypeScript",
-					"files": 157,
-					"lines": 26006,
-					"code": 19600,
-					"comments": 3172,
-					"blanks": 3234
+					"files": 158,
+					"lines": 27421,
+					"code": 20768,
+					"comments": 3304,
+					"blanks": 3349
 				},
 				{
 					"language": "XML",
@@ -69,10 +69,10 @@
 				{
 					"language": "Markdown",
 					"files": 84,
-					"lines": 8414,
+					"lines": 8478,
 					"code": 0,
-					"comments": 6489,
-					"blanks": 1925
+					"comments": 6529,
+					"blanks": 1949
 				},
 				{
 					"language": "Plain Text",
@@ -84,10 +84,10 @@
 				}
 			],
 			"total": {
-				"blanks": 18418,
-				"code": 122003,
-				"comments": 28608,
-				"files": 1724,
+				"blanks": 18555,
+				"code": 123500,
+				"comments": 28784,
+				"files": 1725,
 				"languages": [
 					"JSON",
 					"YAML",
@@ -100,7 +100,7 @@
 					"Markdown",
 					"Plain Text"
 				],
-				"lines": 169029
+				"lines": 170839
 			}
 		},
 		"source": "/Users/Someone/metascope"
@@ -110,118 +110,54 @@
 			"major": [
 				{
 					"name": "typescript",
-					"new": "~7.0.2",
+					"new": "~7.1.2",
 					"old": "~6.0.3",
-					"age": "4mo",
+					"age": "1w",
 					"info": "https://github.com/microsoft/TypeScript"
 				}
 			],
-			"minor": [
-				{
-					"name": "fast-xml-parser",
-					"new": "^5.12.1",
-					"old": "^5.11.2",
-					"age": "3d",
-					"info": "https://github.com/NaturalIntelligence/fast-xml-parser"
-				},
-				{
-					"name": "plist",
-					"new": "^5.1.1",
-					"old": "^5.0.0",
-					"age": "1w",
-					"info": "https://github.com/TooTallNate/plist.js"
-				},
-				{
-					"name": "@kitschpatrol/chagent",
-					"new": "^0.6.0",
-					"old": "^0.5.0",
-					"age": "4d",
-					"info": "https://github.com/kitschpatrol/chagent"
-				},
-				{
-					"name": "vitest",
-					"new": "^5.1.0",
-					"old": "^5.0.5",
-					"age": "2w",
-					"info": "https://github.com/vitest-dev/vitest/tree/HEAD/packages/vitest"
-				},
-				{
-					"name": "pnpm",
-					"new": "12.21.0",
-					"old": "12.16.1",
-					"age": "2d",
-					"info": "https://github.com/pnpm/pnpm/tree/HEAD/pnpm/npm/pnpm"
-				}
-			],
+			"minor": [],
 			"patch": [
 				{
-					"name": "read-pyproject",
-					"new": "^0.4.2",
-					"old": "^0.4.1",
-					"age": "2w",
-					"info": "https://github.com/kitschpatrol/read-pyproject"
+					"name": "@npmcli/map-workspaces@3.0.6>minimatch",
+					"new": "11.0.31",
+					"old": "11.0.28",
+					"age": "2h",
+					"info": "https://github.com/isaacs/minimatch"
 				},
 				{
-					"name": "semver",
-					"new": "^7.8.6",
-					"old": "^7.8.5",
-					"age": "2w",
-					"info": "https://github.com/npm/node-semver"
+					"name": "@npmcli/map-workspaces@3>glob@10",
+					"new": "^15.0.20",
+					"old": "^15.0.0",
+					"age": "23m",
+					"info": "https://github.com/isaacs/node-glob"
 				},
 				{
-					"name": "updates",
-					"new": "^20.0.1",
-					"old": "^20.0.0",
-					"age": "1w",
-					"info": "https://github.com/silverwind/updates"
+					"name": "@npmcli/package-json@5>glob@10",
+					"new": "^15.0.20",
+					"old": "^15.0.0",
+					"age": "23m",
+					"info": "https://github.com/isaacs/node-glob"
 				},
 				{
-					"name": "web-tree-sitter",
-					"new": "^0.27.2",
-					"old": "^0.27.1",
-					"age": "1w",
-					"info": "https://github.com/tree-sitter/tree-sitter/tree/HEAD/lib/binding_web"
+					"name": "unified-engine@11>glob@10",
+					"new": "^15.0.20",
+					"old": "^15.0.0",
+					"age": "23m",
+					"info": "https://github.com/isaacs/node-glob"
 				},
 				{
-					"name": "@kitschpatrol/shared-config",
-					"new": "^8.14.1",
-					"old": "^8.14.0",
-					"age": "1w",
-					"info": "https://github.com/kitschpatrol/shared-config/tree/HEAD/packages/shared-config"
-				},
-				{
-					"name": "brewpub",
-					"new": "^0.5.1",
-					"old": "^0.5.0",
-					"age": "2w",
-					"info": "https://github.com/kitschpatrol/brewpub"
-				},
-				{
-					"name": "mdat-plugin-cli-help",
-					"new": "^3.4.2",
-					"old": "^3.4.1",
-					"age": "2w",
-					"info": "https://github.com/kitschpatrol/mdat-plugin-cli-help"
-				},
-				{
-					"name": "msw",
-					"new": "^3.0.6",
-					"old": "^3.0.3",
-					"age": "1d",
-					"info": "https://github.com/mswjs/msw"
-				},
-				{
-					"name": "tsdown",
-					"new": "^0.23.7",
-					"old": "^0.23.4",
-					"age": "1w",
-					"info": "https://github.com/rolldown/tsdown"
+					"name": "tsx",
+					"new": "^4.23.18",
+					"old": "^4.23.16",
+					"age": "4h",
+					"info": "https://github.com/privatenumber/tsx"
 				}
 			]
 		},
 		"extra": {
-			"libyears": 0.6,
-			"total": 15
+			"libyears": 0,
+			"total": 6
 		},
 		"source": "/Users/Someone/metascope"
 	},
@@ -229,8 +165,8 @@
 		"data": {
 			"folderName": "metascope",
 			"totalDirectoryCount": 2555,
-			"totalFileCount": 2752,
-			"totalSizeBytes": 10073440
+			"totalFileCount": 2753,
+			"totalSizeBytes": 10139695
 		},
 		"source": "/Users/Someone/metascope"
 	},
@@ -295,7 +231,7 @@
 			"defaultBranch": "main",
 			"description": "CLI tool and TypeScript library to easily extract metadata from all kinds of software repositories.",
 			"discussionCount": 0,
-			"diskUsageBytes": 6097000,
+			"diskUsageBytes": 6729000,
 			"forkCount": 0,
 			"hasContributing": false,
 			"hasDiscussionsEnabled": false,
@@ -317,7 +253,7 @@
 			"issueCountOpen": 0,
 			"isTemplate": false,
 			"languages": {
-				"TypeScript": 837139,
+				"TypeScript": 860993,
 				"JavaScript": 149
 			},
 			"licenseKey": "mit",
@@ -331,17 +267,17 @@
 			"ownerType": "User",
 			"primaryLanguage": "TypeScript",
 			"pullRequestCountClosed": 0,
-			"pullRequestCountMerged": 3,
+			"pullRequestCountMerged": 4,
 			"pullRequestCountOpen": 0,
-			"pushedAt": "2026-11-10T16:08:12Z",
-			"releaseCount": 42,
-			"releaseDateLatest": "2026-11-02T04:25:16Z",
-			"releaseDownloadCount": 1,
-			"releaseVersionLatest": "v0.13.9",
+			"pushedAt": "2026-12-29T15:20:30Z",
+			"releaseCount": 44,
+			"releaseDateLatest": "2026-12-02T07:06:15Z",
+			"releaseDownloadCount": 2,
+			"releaseVersionLatest": "v0.13.11",
 			"settings": {
 				"allowUpdateBranch": false,
 				"autoMergeAllowed": false,
-				"deleteBranchOnMerge": false,
+				"deleteBranchOnMerge": true,
 				"forkingAllowed": true,
 				"mergeCommitAllowed": true,
 				"mergeCommitMessage": "PR_TITLE",
@@ -370,7 +306,7 @@
 			"url": "https://github.com/kitschpatrol/metascope",
 			"usesCustomOpenGraphImage": false,
 			"visibility": "PUBLIC",
-			"vulnerabilityAlertCount": 3,
+			"vulnerabilityAlertCount": 2,
 			"watcherCount": 0
 		},
 		"source": "https://github.com/kitschpatrol/metascope"
@@ -380,12 +316,12 @@
 			"data": {
 				"file": "/Users/Someone/metascope/.github/workflows/check-links.yml",
 				"name": "Check Links",
-				"lastRunConclusion": "success",
+				"lastRunConclusion": "failure",
 				"lastRunStatus": "completed",
-				"lastRunAt": "2026-11-16T05:50:44Z",
-				"lastRunSha": "c8ffbc981b6025b5700ca9675d35be429aff3b95",
-				"lastRunUrl": "https://github.com/kitschpatrol/metascope/actions/runs/43812821974",
-				"lastRunDurationMs": 20000
+				"lastRunAt": "2026-12-28T05:42:10Z",
+				"lastRunSha": "9f894222ef52ef6f7d29504174ff9e0e47e3214d",
+				"lastRunUrl": "https://github.com/kitschpatrol/metascope/actions/runs/52233581663",
+				"lastRunDurationMs": 19000
 			},
 			"source": "/Users/Someone/metascope/.github/workflows/check-links.yml"
 		},
@@ -395,10 +331,10 @@
 				"name": "CI",
 				"lastRunConclusion": "success",
 				"lastRunStatus": "completed",
-				"lastRunAt": "2026-11-10T16:13:43Z",
-				"lastRunSha": "c8ffbc981b6025b5700ca9675d35be429aff3b95",
-				"lastRunUrl": "https://github.com/kitschpatrol/metascope/actions/runs/42851515399",
-				"lastRunDurationMs": 329000
+				"lastRunAt": "2026-12-02T07:11:54Z",
+				"lastRunSha": "9f894222ef52ef6f7d29504174ff9e0e47e3214d",
+				"lastRunUrl": "https://github.com/kitschpatrol/metascope/actions/runs/46829931347",
+				"lastRunDurationMs": 335000
 			},
 			"source": "/Users/Someone/metascope/.github/workflows/ci.yml"
 		},
@@ -415,10 +351,10 @@
 				"name": "Set GitHub Metadata",
 				"lastRunConclusion": "success",
 				"lastRunStatus": "completed",
-				"lastRunAt": "2026-11-10T16:13:44Z",
-				"lastRunSha": "c8ffbc981b6025b5700ca9675d35be429aff3b95",
-				"lastRunUrl": "https://github.com/kitschpatrol/metascope/actions/runs/42851515213",
-				"lastRunDurationMs": 330000
+				"lastRunAt": "2026-12-02T07:06:31Z",
+				"lastRunSha": "9f894222ef52ef6f7d29504174ff9e0e47e3214d",
+				"lastRunUrl": "https://github.com/kitschpatrol/metascope/actions/runs/46829931306",
+				"lastRunDurationMs": 13000
 			},
 			"source": "/Users/Someone/metascope/.github/workflows/set-github-metadata.yml"
 		},
@@ -428,10 +364,10 @@
 				"name": "Update Dependencies",
 				"lastRunConclusion": "success",
 				"lastRunStatus": "completed",
-				"lastRunAt": "2026-11-01T15:54:28Z",
-				"lastRunSha": "ef8689c6d55e99b122907103a593041d5aa0451a",
-				"lastRunUrl": "https://github.com/kitschpatrol/metascope/actions/runs/41322682092",
-				"lastRunDurationMs": 644000
+				"lastRunAt": "2026-12-02T06:54:32Z",
+				"lastRunSha": "20cca4885106883e6553c21ef12eafcb23c77fd2",
+				"lastRunUrl": "https://github.com/kitschpatrol/metascope/actions/runs/46825334878",
+				"lastRunDurationMs": 1372000
 			},
 			"source": "/Users/Someone/metascope/.github/workflows/update-dependencies.yml"
 		}
@@ -440,31 +376,35 @@
 		"data": {
 			"branchCount": 8,
 			"branchCurrent": "main",
-			"commitCount": 295,
+			"commitCount": 308,
 			"commitDateFirst": "2026-02-24T12:07:53-05:00",
-			"commitDateLast": "2026-11-10T11:07:32-05:00",
+			"commitDateLast": "2026-12-29T14:18:10-05:00",
+			"commitHashLast": "5bcd15f",
+			"committerDateLast": "2026-12-29T14:18:10-05:00",
 			"contributorCount": 1,
-			"isClean": false,
-			"isDirty": true,
+			"isClean": true,
+			"isDetached": false,
+			"isDirty": false,
 			"remoteCount": 1,
 			"remoteStatus": {
 				"origin": {
-					"ahead": 0,
+					"ahead": 6,
 					"behind": 0
 				}
 			},
-			"tagCount": 42,
-			"tagDateLatest": "2026-11-01T23:25:16-05:00",
-			"tagNameLatest": "v0.13.9",
-			"tagReleaseCount": 42,
-			"tagVersionDateLatest": "2026-11-01T23:25:16-05:00",
-			"tagVersionLatest": "0.13.9",
-			"totalAhead": 0,
+			"tagCount": 44,
+			"tagDateLatest": "2026-12-02T02:06:15-05:00",
+			"tagNameLatest": "v0.13.11",
+			"tagReleaseCount": 44,
+			"tagVersionDateLatest": "2026-12-02T02:06:15-05:00",
+			"tagVersionLatest": "0.13.11",
+			"tagNameNearest": "v0.13.11",
+			"totalAhead": 6,
 			"totalBehind": 0,
-			"trackedFileCount": 3119,
-			"trackedSizeBytes": 10636841,
-			"uncommittedFileCount": 5,
-			"upstreamAhead": 0,
+			"trackedFileCount": 3120,
+			"trackedSizeBytes": 10703101,
+			"uncommittedFileCount": 0,
+			"upstreamAhead": 6,
 			"upstreamBehind": 0,
 			"upstreamBranch": "origin/main"
 		},
@@ -486,7 +426,7 @@
 	},
 	"metascope": {
 		"data": {
-			"durationMs": 6289,
+			"durationMs": 5618,
 			"options": {
 				"absolute": true,
 				"offline": false,
@@ -495,31 +435,31 @@
 				"respectIgnored": true,
 				"workspaces": true
 			},
-			"scannedAt": "2026-11-16T20:36:37.182Z",
-			"version": "0.13.9",
+			"scannedAt": "2026-12-29T19:18:17.915Z",
+			"version": "0.13.11",
 			"workspaceDirectories": []
 		},
 		"source": "/Users/Someone/metascope"
 	},
 	"nodeNpmRegistry": {
 		"data": {
-			"downloadsMonthly": 4423,
-			"downloadsTotal": 16516,
-			"downloadsWeekly": 1246,
-			"downloadsYearly": 16516,
+			"downloadsMonthly": 10340,
+			"downloadsTotal": 32063,
+			"downloadsWeekly": 463,
+			"downloadsYearly": 32063,
 			"fileCount": 136,
 			"hasTypes": true,
-			"publishDateLatest": "2026-11-02T04:27:05.811Z",
-			"unpackedSizeBytes": 7017688,
+			"publishDateLatest": "2026-12-02T07:09:38.286Z",
+			"unpackedSizeBytes": 7030030,
 			"url": "https://www.npmjs.com/package/metascope",
-			"versionLatest": "0.13.9"
+			"versionLatest": "0.13.11"
 		},
 		"source": "https://www.npmjs.com/package/metascope"
 	},
 	"nodePackageJson": {
 		"data": {
 			"name": "metascope",
-			"version": "0.13.9",
+			"version": "0.13.11",
 			"description": "CLI tool and TypeScript library to easily extract metadata from all kinds of software repositories.",
 			"keywords": [
 				"metadata",
@@ -562,7 +502,9 @@
 			},
 			"files": ["dist"],
 			"scripts": {
+				"prebench": "tsx scripts/copy-grammars.ts",
 				"bench": "vitest bench --run --no-file-parallelism",
+				"prebench:baseline": "tsx scripts/copy-grammars.ts",
 				"bench:baseline": "vitest bench --run --no-file-parallelism --mode benchmark-baseline --reporter=json --outputFile=test/benchmarks/baseline.json",
 				"bench:licenses": "tsx scripts/benchmark-license-matching.ts",
 				"prebuild": "pnpm generate-license-fingerprints",
@@ -590,61 +532,61 @@
 				"@types/yargs": "^17.0.35",
 				"case-police": "^2.2.1",
 				"defu": "^6.1.7",
-				"fast-xml-parser": "^5.11.2",
+				"fast-xml-parser": "^5.12.2",
 				"find-workspaces": "^0.3.1",
-				"git-url-parse": "^16.1.0",
+				"git-url-parse": "^17.0.1",
 				"gray-matter-es": "^0.2.1",
 				"jiti": "^2.7.0",
-				"lognow": "^0.8.8",
+				"lognow": "^0.9.0",
 				"package-json": "^10.0.1",
 				"picomatch": "^4.0.7",
 				"pkg-types": "^2.4.0",
-				"plist": "^5.0.0",
+				"plist": "^6.0.2",
 				"pretty-ms": "^10.0.0",
 				"read-pkg": "^10.1.0",
-				"read-pyproject": "^0.4.1",
+				"read-pyproject": "^0.4.3",
 				"remark-parse": "^11.0.0",
-				"semver": "^7.8.5",
+				"semver": "^7.8.6",
 				"smol-toml": "^1.9.1",
-				"string-ts": "^2.4.0",
-				"tinyexec": "^1.3.1",
+				"string-ts": "^3.0.0",
+				"tinyexec": "^1.6.0",
 				"tinyglobby": "^0.2.17",
 				"unified": "^11.0.5",
-				"updates": "^20.0.0",
-				"web-tree-sitter": "^0.27.1",
+				"updates": "^20.1.0",
+				"web-tree-sitter": "^0.27.3",
 				"yaml": "^2.9.1",
-				"yargs": "^18.2.0",
+				"yargs": "^18.2.1",
 				"zod": "^4.6.7"
 			},
 			"devDependencies": {
 				"@arethetypeswrong/core": "^0.18.5",
-				"@fast-csv/parse": "^5.0.8",
-				"@kitschpatrol/chagent": "^0.5.0",
-				"@kitschpatrol/shared-config": "^8.14.0",
+				"@fast-csv/parse": "^6.2.3",
+				"@kitschpatrol/chagent": "^0.11.0",
+				"@kitschpatrol/shared-config": "^8.16.0",
 				"@types/jsonld": "^1.5.15",
 				"@types/picomatch": "^4.0.3",
 				"@types/semver": "^7.8.0",
-				"brewpub": "^0.5.0",
+				"brewpub": "^0.5.2",
 				"bumpp": "^12.3.0",
 				"jsonld": "^9.0.0",
-				"mdat-plugin-cli-help": "^3.4.1",
-				"msw": "^3.0.3",
+				"mdat-plugin-cli-help": "^3.5.0",
+				"msw": "^3.0.13",
 				"publint": "^0.3.25",
 				"shx": "^0.4.0",
 				"spdx-license-list": "^6.12.0",
 				"tree-sitter-python": "^0.25.0",
 				"tree-sitter-ruby": "^0.23.1",
-				"tsdown": "^0.23.4",
-				"tsx": "^4.23.15",
+				"tsdown": "^0.23.13",
+				"tsx": "^4.23.16",
 				"typescript": "~6.0.3",
-				"vitest": "^5.0.5"
+				"vitest": "^5.1.2"
 			},
-			"packageManager": "pnpm@12.16.1",
+			"packageManager": "pnpm@12.31.0",
 			"engines": {
 				"node": "^24.16.0 || >=26.3.0"
 			},
 			"readme": "ERROR: No README data found!",
-			"_id": "metascope@0.13.9"
+			"_id": "metascope@0.13.11"
 		},
 		"source": "/Users/Someone/metascope/package.json"
 	},

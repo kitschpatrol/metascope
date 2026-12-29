@@ -11,8 +11,8 @@
 	],
 	"codeRepository": "https://github.com/kitschpatrol/metascope",
 	"dateCreated": "2026-02-24",
-	"dateModified": "2026-11-10",
-	"datePublished": "2026-11-02",
+	"dateModified": "2026-12-29",
+	"datePublished": "2026-12-02",
 	"description": "CLI tool and TypeScript library to easily extract metadata from all kinds of software repositories.",
 	"downloadUrl": "https://www.npmjs.com/package/metascope",
 	"identifier": "metascope",
@@ -93,7 +93,7 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "fast-xml-parser",
-			"version": "^5.11.2"
+			"version": "^5.12.2"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -103,7 +103,7 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "git-url-parse",
-			"version": "^16.1.0"
+			"version": "^17.0.1"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -118,7 +118,7 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "lognow",
-			"version": "^0.8.8"
+			"version": "^0.9.0"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -138,7 +138,7 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "plist",
-			"version": "^5.0.0"
+			"version": "^6.0.2"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -153,7 +153,7 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "read-pyproject",
-			"version": "^0.4.1"
+			"version": "^0.4.3"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -163,7 +163,7 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "semver",
-			"version": "^7.8.5"
+			"version": "^7.8.6"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -173,12 +173,12 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "string-ts",
-			"version": "^2.4.0"
+			"version": "^3.0.0"
 		},
 		{
 			"@type": "SoftwareApplication",
 			"name": "tinyexec",
-			"version": "^1.3.1"
+			"version": "^1.6.0"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -193,12 +193,12 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "updates",
-			"version": "^20.0.0"
+			"version": "^20.1.0"
 		},
 		{
 			"@type": "SoftwareApplication",
 			"name": "web-tree-sitter",
-			"version": "^0.27.1"
+			"version": "^0.27.3"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -208,7 +208,7 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "yargs",
-			"version": "^18.2.0"
+			"version": "^18.2.1"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -225,17 +225,17 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "@fast-csv/parse",
-			"version": "^5.0.8"
+			"version": "^6.2.3"
 		},
 		{
 			"@type": "SoftwareApplication",
 			"name": "@kitschpatrol/chagent",
-			"version": "^0.5.0"
+			"version": "^0.11.0"
 		},
 		{
 			"@type": "SoftwareApplication",
 			"name": "@kitschpatrol/shared-config",
-			"version": "^8.14.0"
+			"version": "^8.16.0"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -255,7 +255,7 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "brewpub",
-			"version": "^0.5.0"
+			"version": "^0.5.2"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -270,12 +270,12 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "mdat-plugin-cli-help",
-			"version": "^3.4.1"
+			"version": "^3.5.0"
 		},
 		{
 			"@type": "SoftwareApplication",
 			"name": "msw",
-			"version": "^3.0.3"
+			"version": "^3.0.13"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -305,12 +305,12 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "tsdown",
-			"version": "^0.23.4"
+			"version": "^0.23.13"
 		},
 		{
 			"@type": "SoftwareApplication",
 			"name": "tsx",
-			"version": "^4.23.15"
+			"version": "^4.23.16"
 		},
 		{
 			"@type": "SoftwareApplication",
@@ -320,9 +320,9 @@
 		{
 			"@type": "SoftwareApplication",
 			"name": "vitest",
-			"version": "^5.0.5"
+			"version": "^5.1.2"
 		}
 	],
 	"url": "https://github.com/kitschpatrol/metascope",
-	"version": "0.13.9"
+	"version": "0.13.11"
 }
