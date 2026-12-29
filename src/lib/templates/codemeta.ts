@@ -39,7 +39,7 @@
 
 import is from '@sindresorhus/is'
 import { basename, relative } from 'node:path'
-import type { MetadataContext } from '../metadata-types'
+import type { MetadataContext, SourceName } from '../metadata-types'
 import type { CodeMetaJsonDependency, CodeMetaJsonPersonOrOrg } from '../sources/codemeta-json'
 import type { CodemetaDependencyLd, CodemetaPersonOrOrgLd } from '../utilities/codemeta-helpers'
 import { defineTemplate } from '../metadata-types'
@@ -79,6 +79,41 @@ const TRAILING_DOT_GIT_REGEX = /\.git$/v
 // ─── Template ───────────────────────────────────────────────────────
 
 export type TemplateDataCodemeta = ReturnType<typeof codemeta>
+
+/**
+ * Sources that can affect this template's output.
+ */
+export const codemetaSources: SourceName[] = [
+	'arduinoLibraryProperties',
+	'cinderCinderblockXml',
+	'codemetaJson',
+	'codeStats',
+	'fileStats',
+	'gitConfig',
+	'github',
+	'gitStats',
+	'goGoMod',
+	'javaPomXml',
+	'licenseFile',
+	'metadataFile',
+	'metascope',
+	'nodeNpmRegistry',
+	'nodePackageJson',
+	'obsidianPluginManifestJson',
+	'openframeworksAddonConfigMk',
+	'openframeworksInstallXml',
+	'processingLibraryProperties',
+	'publiccodeYaml',
+	'pythonPkgInfo',
+	'pythonPypiRegistry',
+	'pythonPyprojectToml',
+	'pythonSetupCfg',
+	'pythonSetupPy',
+	'readmeFile',
+	'rubyGemspec',
+	'rustCargoToml',
+	'xcodeInfoPlist',
+]
 
 export const codemeta = defineTemplate(
 	({

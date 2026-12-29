@@ -515,6 +515,8 @@ Metascope provides a basic templating / output transformation functionality to c
 
 Six built-in templates are available by name. Pass the name as the `template` option on the CLI or in the API.
 
+Most of them only run the sources that can affect their output, which also avoids unneeded network requests. Pass `sources` to choose them yourself.
+
 #### `codemeta`
 
 The [CodeMeta](https://codemeta.github.io/) template provides a standard way to describe software using [JSON-LD](https://json-ld.org/) and [schema.org](https://schema.org/) terms. Most software projects already have rich metadata in manifests and other files (e.g. `package.json`, `Cargo.toml`, `pyproject.toml`, `LICENSE`, etc.), but the name and structure of semantically equivalent metadata is often inconsistent across ecosystems.

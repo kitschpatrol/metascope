@@ -1,5 +1,6 @@
 /* eslint-disable complexity */
 
+import type { SourceName } from '../metadata-types'
 import { defineTemplate } from '../metadata-types'
 import {
 	firstOf,
@@ -11,9 +12,24 @@ import {
 	toStatusLegacy,
 	usesPnpm,
 } from '../utilities/template-helpers'
+import { codemetaSources } from './codemeta'
 import { codemetaJson as codemetaJsonTemplate } from './codemeta-json'
 
 export type TemplateDataProject = ReturnType<typeof project>
+
+/**
+ * Codemeta sources that only supply fields this template leaves out: the
+ * programming language, publication date, and download URL.
+ */
+const unusedSources = new Set<SourceName>(['codeStats', 'pythonPypiRegistry'])
+
+/**
+ * Sources that can affect this template's output.
+ */
+export const projectSources: SourceName[] = [
+	...codemetaSources.filter((name) => !unusedSources.has(name)),
+	'dependencyUpdates',
+]
 
 /**
  * Legacy structure used in AllWork desktop app

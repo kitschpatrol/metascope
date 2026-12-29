@@ -1,8 +1,31 @@
+import type { SourceName } from '../metadata-types'
 import { defineTemplate } from '../metadata-types'
 import { firstOf } from '../utilities/template-helpers'
+import { codemetaSources } from './codemeta'
 import { codemetaJson as codemetaJsonTemplate } from './codemeta-json'
 
 export type TemplateDataMetadata = ReturnType<typeof metadata>
+
+/**
+ * Codemeta sources that never supply a description, URL, or keywords.
+ */
+const unusedSources = new Set<SourceName>([
+	'codeStats',
+	'fileStats',
+	'gitStats',
+	'licenseFile',
+	'metascope',
+	'nodeNpmRegistry',
+	'pythonPypiRegistry',
+	'readmeFile',
+])
+
+/**
+ * Sources that can affect this template's output.
+ */
+export const metadataSources: SourceName[] = codemetaSources.filter(
+	(name) => !unusedSources.has(name),
+)
 
 /**
  * Strip `git+` prefix and `.git` suffix from a URL.

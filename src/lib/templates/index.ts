@@ -5,11 +5,11 @@ import type { TemplateDataFrontmatter } from './frontmatter'
 import type { TemplateDataMetadata } from './metadata'
 import type { TemplateDataProject } from './project'
 import type { TemplateDataVersionJson } from './version-json'
-import { codemeta } from './codemeta'
+import { codemeta, codemetaSources } from './codemeta'
 import { codemetaJson } from './codemeta-json'
 import { frontmatter } from './frontmatter'
-import { metadata } from './metadata'
-import { project } from './project'
+import { metadata, metadataSources } from './metadata'
+import { project, projectSources } from './project'
 import { versionJson, versionJsonSources } from './version-json'
 
 /**
@@ -38,6 +38,10 @@ type TemplateRequirements = {
  * Scan settings for templates that differ from the defaults.
  */
 const templateRequirements = new Map<Template<unknown>, TemplateRequirements>([
+	[codemeta, { sources: codemetaSources }],
+	[codemetaJson, { sources: codemetaSources }],
+	[metadata, { sources: metadataSources }],
+	[project, { sources: projectSources }],
 	[versionJson, { findEnclosingRepository: true, sources: versionJsonSources }],
 ])
 
