@@ -1,14 +1,14 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MetadataContext } from '../src/lib/metadata-types'
 import { getMetadata, sourceNames } from '../src/lib/metadata'
 import { defineTemplate } from '../src/lib/metadata-types'
 import { templates } from '../src/lib/templates'
 import { firstOf } from '../src/lib/utilities/template-helpers'
 
-// Fixture repository names: cspell:ignore aisaac andrenth astewart ccfcheng colinduquesnoy dakomura flink histo managesieve misson nakagami ofxquick qdarkstylesheet reportlab thomasgeissl
+// Fixture repository names: cspell:ignore activerecord aisaac andrenth astewart ccfcheng colinduquesnoy dakomura flink histo managesieve misson nakagami ofxquick qdarkstylesheet reportlab thomasgeissl thswmaestro
 
 const nonEmptyBranch = /\S/v
 
@@ -124,6 +124,70 @@ describe('getMetadata', { timeout: 30_000 }, () => {
 		expect(result.pythonPyprojectToml).toBeUndefined()
 	})
 
+	it('should run the sources versionJson needs, by name or function', async () => {
+		const results = await Promise.all([
+			getMetadata({ path: '.', template: 'versionJson' }),
+			getMetadata({ path: '.', template: templates.versionJson }),
+		])
+		for (const result of results) {
+			expect(result.git.commit).not.toBeNull()
+			expect(result.package?.name).toBe('metascope')
+		}
+	})
+
+	it('should prefer explicit sources over the ones a template needs', async () => {
+		const result = await getMetadata({
+			path: '.',
+			sources: ['nodePackageJson'],
+			template: 'versionJson',
+		})
+		expect(result.git.commit).toBeNull()
+		expect(result.package?.name).toBe('metascope')
+	})
+
+	it.each([
+		['python-pyproject-toml/ameli-special-functions', 'special-functions', '0.3.7'],
+		['python-setup-cfg/basic', 'example-package', '1.2.3'],
+		['ruby-gemspec/1step6thswmaestro-9', 'activerecord', '4.2.4'],
+		['java-pom-xml/a466350665-smart-sso', 'smart-sso', '2.0.0'],
+		['rust-cargo-toml/0x676e67-wreq-util', 'wreq-util', '3.0.0-rc.9'],
+	])('should read the versionJson package from %s', async (fixture, name, version) => {
+		const result = await getMetadata({
+			path: `test/fixtures/${fixture}`,
+			template: 'versionJson',
+		})
+		expect(result.package).toEqual({ name, version })
+	})
+
+	it('should keep every versionJson key without a repository or package', async () => {
+		const directory = await mkdtemp(join(tmpdir(), 'metascope-version-json-'))
+		try {
+			expect(await getMetadata({ path: directory, template: 'versionJson' })).toEqual({
+				date: expect.any(String) as string,
+				deployment: 'main',
+				/* eslint-disable unicorn/no-null -- The schema uses null for missing values */
+				git: { branch: null, commit: null, commitDate: null, tag: null },
+				package: null,
+				/* eslint-enable unicorn/no-null */
+			})
+		} finally {
+			await rm(directory, { force: true, recursive: true })
+		}
+	})
+
+	it('should find the repository above a monorepo package for versionJson only', async () => {
+		const path = 'test/fixtures/node-package-json/bschlenk-node-roku-client'
+		const [root, nested, scan] = await Promise.all([
+			getMetadata({ path: '.', template: 'versionJson' }),
+			getMetadata({ path, template: 'versionJson' }),
+			getMetadata({ path, sources: ['gitStats', 'nodePackageJson'] }),
+		])
+		expect(nested.git.commit).not.toBeNull()
+		expect(nested.git).toEqual(root.git)
+		expect(nested.package).toEqual({ name: 'roku-client', version: '5.2.0' })
+		expect(scan.gitStats).toBeUndefined()
+	})
+
 	it('should preserve licenseFile record shape when no SPDX template matches', async () => {
 		const result = await getMetadata({
 			absolute: false,
@@ -195,8 +259,14 @@ describe('getMetadata', { timeout: 30_000 }, () => {
 				},
 			})
 
-			for (const template of Object.values(templates)) {
-				expect(template(serialized, {})).toEqual(template(live!, {}))
+			// The versionJson template records the current time
+			vi.useFakeTimers({ toFake: ['Date'] })
+			try {
+				for (const template of Object.values(templates)) {
+					expect(template(serialized, {})).toEqual(template(live!, {}))
+				}
+			} finally {
+				vi.useRealTimers()
 			}
 		},
 	)

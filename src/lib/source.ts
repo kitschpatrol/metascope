@@ -13,6 +13,11 @@ export type SourceContext = {
 	 * produced data).
 	 */
 	completedSources?: ReadonlySet<SourceName>
+	/**
+	 * Read git statistics from the repository that contains `options.path`,
+	 * instead of only from repositories rooted in it.
+	 */
+	findEnclosingRepository?: boolean
 	/** Accumulated results from earlier phases. Empty for phase 1 sources. */
 	metadata?: Partial<MetadataContext>
 	/**

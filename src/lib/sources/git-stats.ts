@@ -2,7 +2,7 @@ import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { exec, NonZeroExitError } from 'tinyexec'
 import type { OneOrMany, SourceRecord } from '../source'
-import { getGitRepositories } from '../file-matching'
+import { getEnclosingGitRepository, getGitRepositories } from '../file-matching'
 import { log } from '../log'
 import { defineSource } from '../source'
 import { batchMap } from '../utilities/formatting'
@@ -25,12 +25,18 @@ export type GitStatsInfo = {
 	commitDateFirst?: string
 	/** ISO 8601 date of the most recent commit. */
 	commitDateLast?: string
+	/** Abbreviated hash of the HEAD commit. */
+	commitHashLast?: string
+	/** ISO 8601 committer date of the HEAD commit. */
+	committerDateLast?: string
 	/** Number of unique commit author emails. */
 	contributorCount?: number
 	/** Whether the repo uses Git LFS. */
 	hasLfs?: boolean
 	/** Whether the working tree has no uncommitted changes. */
 	isClean?: boolean
+	/** Whether HEAD is detached instead of on a branch. */
+	isDetached?: boolean
 	/** Whether the working tree has uncommitted changes. */
 	isDirty?: boolean
 	/** Whether any remote is ahead of the local branch. */
@@ -47,6 +53,8 @@ export type GitStatsInfo = {
 	tagDateLatest?: string
 	/** Name of the most recent tag. */
 	tagNameLatest?: string
+	/** Name of the nearest tag reachable from HEAD. */
+	tagNameNearest?: string
 	/** Number of tags matching a version pattern (e.g. v1.2.3). */
 	tagReleaseCount?: number
 	/** ISO 8601 date of the most recent version tag. */
@@ -274,6 +282,39 @@ async function getHistory(cwd: string): Promise<HistoryInfo> {
 }
 
 /**
+ * Find the nearest tag reachable from HEAD.
+ */
+async function getNearestTag(cwd: string): Promise<string | undefined> {
+	try {
+		const output = await git(cwd, ['describe', '--tags', '--abbrev=0'])
+		return output.trim()
+	} catch {
+		// No commits, or no tags reachable from HEAD
+		return undefined
+	}
+}
+
+/**
+ * Read the hash and committer date of the HEAD commit. Kept apart from the
+ * history walk, where git would abbreviate the hash of every commit.
+ */
+async function getHeadCommit(
+	cwd: string,
+): Promise<Pick<GitStatsInfo, 'commitHashLast' | 'committerDateLast'>> {
+	const output = await git(cwd, [
+		'log',
+		'-1',
+		'--ignore-missing',
+		'--no-show-signature',
+		'--format=%h%n%cI',
+		'HEAD',
+		'--',
+	])
+	const [commitHashLast, committerDateLast] = splitRecords(output, '\n')
+	return { commitHashLast, committerDateLast }
+}
+
+/**
  * Count submodules that are checked in as gitlinks and mapped in `.gitmodules`,
  * matching what `git submodule status` lists.
  */
@@ -454,6 +495,11 @@ function getTagInfo(
 
 export const gitStatsSource = defineSource<'gitStats'>({
 	async discover(context) {
+		if (context.findEnclosingRepository === true) {
+			const repository = getEnclosingGitRepository(context.options.path)
+			return repository === undefined ? [] : [repository]
+		}
+
 		return getGitRepositories(context.options)
 	},
 	key: 'gitStats',
@@ -475,17 +521,27 @@ export const gitStatsSource = defineSource<'gitStats'>({
 			return history.commitCount > 0 ? getRemoteStatus(input, remotes, references.remoteRefs) : {}
 		})()
 
-		const [status, history, references, remotes, remoteStatus, tracked, hasLfs] = await Promise.all(
-			[
-				getStatus(input),
-				historyPromise,
-				referencesPromise,
-				remotesPromise,
-				remoteStatusPromise,
-				getTrackedFiles(input),
-				hasLfsFiles(input),
-			],
-		)
+		const [
+			status,
+			history,
+			references,
+			remotes,
+			remoteStatus,
+			tracked,
+			hasLfs,
+			headCommit,
+			tagNameNearest,
+		] = await Promise.all([
+			getStatus(input),
+			historyPromise,
+			referencesPromise,
+			remotesPromise,
+			remoteStatusPromise,
+			getTrackedFiles(input),
+			hasLfsFiles(input),
+			getHeadCommit(input),
+			getNearestTag(input),
+		])
 
 		const remoteStatusValues = Object.values(remoteStatus)
 		const totalAhead =
@@ -505,15 +561,18 @@ export const gitStatsSource = defineSource<'gitStats'>({
 				commitCount: history.commitCount,
 				commitDateFirst: history.commitDateFirst,
 				commitDateLast: history.commitDateLast,
+				...headCommit,
 				contributorCount: history.contributorCount,
 				hasLfs,
 				isClean: status.changedFileCount === 0,
+				isDetached: status.isDetached,
 				isDirty: status.changedFileCount > 0,
 				isRemoteAhead: remoteStatusValues.some((s) => s.behind > 0) || undefined,
 				remoteCount: remotes.length,
 				remoteStatus: remoteStatusValues.length > 0 ? remoteStatus : undefined,
 				submoduleCount: tracked.submoduleCount,
 				...getTagInfo(references.tags),
+				tagNameNearest,
 				totalAhead,
 				totalBehind,
 				trackedFileCount: tracked.trackedFileCount,

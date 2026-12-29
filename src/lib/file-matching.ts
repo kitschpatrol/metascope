@@ -425,3 +425,22 @@ export async function getGitRepositories(options: MatchOptions): Promise<string[
 	)
 	return entries.map((entry) => dirname(entry))
 }
+
+/**
+ * Find the git working tree that contains a directory, which may be the
+ * directory itself. Searches upward and stops at the first working tree root,
+ * returning its absolute path.
+ */
+export function getEnclosingGitRepository(path: string): string | undefined {
+	let directory = resolve(path)
+	while (!existsSync(join(directory, GIT_ENTRY))) {
+		const parent = dirname(directory)
+		if (parent === directory) {
+			return undefined
+		}
+
+		directory = parent
+	}
+
+	return directory
+}

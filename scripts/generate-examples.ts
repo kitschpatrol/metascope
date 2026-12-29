@@ -44,6 +44,9 @@ const report = await Promise.all([
 			githubAccount: 'kitschpatrol',
 		},
 	}),
+	generateExample('metascope-template-version-json', {
+		template: 'versionJson',
+	}),
 ])
 
 console.log(report)

@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { exec } from 'tinyexec'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { resetMatchCache } from '../../src/lib/file-matching'
@@ -10,7 +11,7 @@ import { firstOf } from '../../src/lib/utilities/template-helpers'
 const context = { options: { path: resolve('.') } }
 const nonEmptyBranch = /\S/v
 
-type Identity = { date?: string; email?: string }
+type Identity = { committerDate?: string; date?: string; email?: string }
 
 async function git(cwd: string, ...gitArguments: string[]): Promise<void> {
 	await exec('git', gitArguments, { nodeOptions: { cwd }, throwOnError: true })
@@ -18,14 +19,14 @@ async function git(cwd: string, ...gitArguments: string[]): Promise<void> {
 
 async function gitAs(
 	cwd: string,
-	{ date, email = 'test@example.com' }: Identity,
+	{ date, committerDate = date, email = 'test@example.com' }: Identity,
 	...gitArguments: string[]
 ): Promise<void> {
 	const dates =
 		date === undefined
 			? {}
 			: // eslint-disable-next-line ts/naming-convention -- Environment variables
-				{ GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date }
+				{ GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: committerDate }
 	await exec('git', ['-c', 'user.name=Test', '-c', `user.email=${email}`, ...gitArguments], {
 		nodeOptions: { cwd, env: { ...process.env, ...dates } },
 		throwOnError: true,
@@ -103,6 +104,9 @@ describe('git statistics source', () => {
 				trackedSizeBytes: 7,
 				uncommittedFileCount: 1,
 			})
+			expect(result?.data.commitHashLast).toBeUndefined()
+			expect(result?.data.committerDateLast).toBeUndefined()
+			expect(result?.data.tagNameNearest).toBeUndefined()
 			expect(result?.data.commitDateFirst).toBeUndefined()
 			expect(result?.data.commitDateLast).toBeUndefined()
 		})
@@ -235,7 +239,47 @@ describe('git statistics source', () => {
 				// Counts main and the detached HEAD entry, as `git branch --all` lists them
 				branchCount: 2,
 				branchCurrent: 'v1.0.0',
+				isDetached: true,
 			})
+		})
+
+		it('should identify the HEAD commit', async () => {
+			await commit(root)
+			await git(root, 'tag', 'v9.0.0')
+			await commit(root)
+			await git(root, 'tag', 'v1.0.0')
+			await commit(root, {
+				committerDate: '2024-03-01T22:30:00-05:00',
+				date: '2020-01-01T12:00:00-05:00',
+			})
+			const { stdout } = await exec('git', ['rev-parse', '--short', 'HEAD'], {
+				nodeOptions: { cwd: root },
+			})
+
+			const result = firstOf(await gitStatsSource.extract({ options: { path: root } }))
+
+			expect(result?.data).toMatchObject({
+				commitDateLast: '2020-01-01T12:00:00-05:00',
+				commitHashLast: stdout.trim(),
+				committerDateLast: '2024-03-01T22:30:00-05:00',
+				isDetached: false,
+				tagNameLatest: 'v9.0.0',
+				tagNameNearest: 'v1.0.0',
+			})
+		})
+
+		it('should read a shallow clone without tags', async () => {
+			await commit(root)
+			await git(root, 'tag', 'v1.0.0')
+			await commit(root)
+			const shallow = join(root, 'shallow')
+			await git(root, 'clone', '-q', '--depth=1', pathToFileURL(root).href, shallow)
+
+			const result = firstOf(await gitStatsSource.extract({ options: { path: shallow } }))
+
+			expect(result?.data).toMatchObject({ branchCurrent: 'main', commitCount: 1 })
+			expect(result?.data.commitHashLast).toBeDefined()
+			expect(result?.data.tagNameNearest).toBeUndefined()
 		})
 
 		it('should count each changed file once', async () => {

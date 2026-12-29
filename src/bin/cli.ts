@@ -87,7 +87,7 @@ await yargsInstance
 					alias: 's',
 					array: true,
 					coerce: (values: string[]) => values.map((v) => resolveSourceArgument(v) ?? v),
-					description: `Only run specific metadata sources (${kebabSourceNames.map((n) => `\`${n}\``).join(', ')}); defaults to all`,
+					description: `Only run specific metadata sources (${kebabSourceNames.map((n) => `\`${n}\``).join(', ')}); defaults to all, unless a built-in template defines a narrower selection. Sources passed here replace the template's selection.`,
 					type: 'string',
 				})
 				.check((argv) => {

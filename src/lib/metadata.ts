@@ -54,7 +54,7 @@ import { rubyGemspecSource } from './sources/ruby-gemspec'
 import { rustCargoTomlSource } from './sources/rust-cargo-toml'
 import { xcodeInfoPlistSource } from './sources/xcode-info-plist'
 import { xcodeProjectPbxprojSource } from './sources/xcode-project-pbxproj'
-import { isKeyOfTemplate, templates } from './templates/index.js'
+import { getTemplateRequirements, isKeyOfTemplate, templates } from './templates/index.js'
 import { stripUndefined } from './utilities/template-helpers'
 
 // `promisify` types `execFile` (which returns a ChildProcess) against a void-returning
@@ -167,6 +167,18 @@ function resolveTemplate(
 
 	log.warn(`Unknown template: "${template}". Using default (all fields).`)
 	return undefined
+}
+
+/**
+ * Choose which sources to run. An explicit list takes priority over the sources
+ * a built-in template needs.
+ */
+function selectSources(
+	requested: SourceName[] | undefined,
+	required: SourceName[] | undefined,
+): readonly MetadataSource[] {
+	const selected = requested ?? required
+	return selected ? sources.filter((source) => selected.includes(source.key)) : sources
 }
 
 /**
@@ -300,10 +312,8 @@ export async function getMetadata<T>(
 		// Reset match cache to ensure fresh results for each getMetadata call
 		resetMatchCache()
 
-		// Filter sources if a whitelist is provided
-		const activeSources = resolvedOptions.sources
-			? sources.filter((s) => resolvedOptions.sources!.includes(s.key))
-			: sources
+		const requirements = getTemplateRequirements(template)
+		const activeSources = selectSources(resolvedOptions.sources, requirements.sources)
 
 		// Resolving credentials can run `gh auth token`, so skip it unless a
 		// source will send them. It runs alongside earlier phases, and only phases
@@ -364,6 +374,7 @@ export async function getMetadata<T>(
 			log.debug(`Phase ${phase}: Running ${phaseSources.length} sources...`)
 			const sourceContext: SourceContext = {
 				completedSources,
+				findEnclosingRepository: requirements.findEnclosingRepository,
 				metadata: { ...context },
 				options: {
 					...resolvedOptions,

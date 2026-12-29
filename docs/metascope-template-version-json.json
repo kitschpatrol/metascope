@@ -1,0 +1,14 @@
+{
+	"date": "2026-12-29T15:21:38.434Z",
+	"deployment": "main",
+	"git": {
+		"branch": "main",
+		"commit": "9f89422",
+		"commitDate": "2026-12-02T07:06:15.000Z",
+		"tag": "v0.13.11"
+	},
+	"package": {
+		"name": "metascope",
+		"version": "0.13.11"
+	}
+}

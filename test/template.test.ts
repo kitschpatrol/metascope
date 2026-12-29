@@ -3,8 +3,10 @@ import type { MetadataContext, TemplateData } from '../src/lib/metadata-types'
 import { templates } from '../src/lib/index'
 import { defineTemplate } from '../src/lib/metadata-types'
 import { parse as parseArduinoLibraryProperties } from '../src/lib/sources/arduino-library-properties'
+import { parse as parsePythonPkgInfo } from '../src/lib/sources/python-pkg-info'
 import { codemeta } from '../src/lib/templates/codemeta'
 import { metadata } from '../src/lib/templates/metadata'
+import { versionJson } from '../src/lib/templates/version-json'
 import { firstOf } from '../src/lib/utilities/template-helpers'
 
 const mockContext: MetadataContext = {
@@ -230,6 +232,23 @@ describe('codemeta template', () => {
 		// The package.json has name and version, same as codemetaJson in mock
 		expect(result.name).toBe('test-package')
 		expect(result.version).toBe('1.2.3')
+	})
+
+	it('should look past a package.json without a name or version', () => {
+		const result = codemeta(
+			{
+				...mockContext,
+				nodePackageJson: {
+					// eslint-disable-next-line ts/naming-convention
+					data: { _id: '', name: '', readme: '', version: '' },
+					source: 'package.json',
+				},
+			},
+			{},
+		)
+		expect(result.name).toBe('test-package')
+		expect(result.version).toBe('1.2.3')
+		expect(result.identifier).toBeUndefined()
 	})
 
 	it('should fall back to codemetaJson when no ecosystem source is present', () => {
@@ -856,5 +875,133 @@ describe('metadata template', () => {
 		expect(result.description).toBeUndefined()
 		expect(result.homepage).toBeUndefined()
 		expect(result.topics).toBeUndefined()
+	})
+})
+
+describe('versionJson template', () => {
+	const packageJson = (name: string, version: string): MetadataContext['nodePackageJson'] => ({
+		// eslint-disable-next-line ts/naming-convention
+		data: { _id: '', name, readme: '', version },
+		source: 'package.json',
+	})
+
+	it('should produce the full schema', () => {
+		const { date, ...result } = versionJson(
+			{
+				...mockContext,
+				gitStats: {
+					data: {
+						branchCurrent: 'main',
+						commitDateLast: '2020-01-01T00:00:00Z',
+						commitHashLast: 'abc1234',
+						committerDateLast: '2026-01-01T22:30:00-05:00',
+						isDetached: false,
+						tagNameLatest: 'v9.0.0',
+						tagNameNearest: 'v1.2.3',
+					},
+					source: 'test',
+				},
+			},
+			{},
+		)
+		expect(new Date(date).toISOString()).toBe(date)
+		expect(result).toEqual({
+			deployment: 'main',
+			git: {
+				branch: 'main',
+				commit: 'abc1234',
+				commitDate: '2026-01-02T03:30:00.000Z',
+				tag: 'v1.2.3',
+			},
+			package: { name: 'test-package', version: '1.2.3' },
+		})
+	})
+
+	it('should report a detached HEAD literally', () => {
+		const result = versionJson(
+			{
+				...mockContext,
+				gitStats: { data: { branchCurrent: 'v1.0.0', isDetached: true }, source: 'test' },
+			},
+			{},
+		)
+		expect(result.git.branch).toBe('HEAD')
+	})
+
+	it('should not use the readme title or folder name as a package name', () => {
+		const result = versionJson(
+			{
+				...mockContext,
+				codemetaJson: undefined,
+				fileStats: { data: { folderName: 'folder' }, source: 'test' },
+				gitStats: undefined,
+				nodePackageJson: undefined,
+				readmeFile: { data: { name: 'Readme Title' }, source: 'readme.md' },
+			},
+			{},
+		)
+		expect(result).toMatchObject({
+			deployment: 'main',
+			/* eslint-disable unicorn/no-null -- The schema uses null for missing values */
+			git: { branch: null, commit: null, commitDate: null, tag: null },
+			package: null,
+			/* eslint-enable unicorn/no-null */
+		})
+	})
+
+	it('should use null for a missing name or version', () => {
+		const context = { ...mockContext, codemetaJson: undefined, readmeFile: undefined }
+		/* eslint-disable unicorn/no-null -- The schema uses null for missing values */
+		expect(
+			versionJson({ ...context, nodePackageJson: packageJson('site', '') }, {}).package,
+		).toEqual({ name: 'site', version: null })
+		expect(
+			versionJson({ ...context, nodePackageJson: packageJson('', '1.0.0') }, {}).package,
+		).toEqual({ name: null, version: '1.0.0' })
+		expect(versionJson({ ...context, nodePackageJson: packageJson('', '') }, {}).package).toBeNull()
+		/* eslint-enable unicorn/no-null */
+	})
+
+	it.each([
+		['1.0.0', 'main'],
+		['1.0.0-preview.1', 'preview'],
+		['1.0.0-0', 'preview'],
+		['1.0.0+build-1', 'main'],
+		['1.0.0-rc.1+build-1', 'preview'],
+		['1.0-beta', 'main'],
+		['not-a-version', 'main'],
+		['', 'main'],
+	])('should deploy version %j to %s', (version, deployment) => {
+		const context = { ...mockContext, nodePackageJson: packageJson('site', version) }
+		expect(versionJson(context, {}).deployment).toBe(deployment)
+	})
+
+	it.each([
+		['2.0.0', 'main'],
+		['2.0.0a1', 'preview'],
+		['2.0b2', 'preview'],
+		['2.0.0rc1', 'preview'],
+		['2.0.0-RC.1', 'preview'],
+		['1!2.0.0c1', 'preview'],
+		['2.0.0.dev1', 'preview'],
+		['2.0.0.post1.dev2', 'preview'],
+		['2.0.0rc1.post1', 'preview'],
+		['2.0.0.post1', 'main'],
+		['2.0.0-1', 'main'],
+		['2.0.0+rc1', 'main'],
+		['2.0.0+local.dev1', 'main'],
+		['latest-dev', 'main'],
+	])('should deploy Python version %j to %s', (version, deployment) => {
+		const context = {
+			...mockContext,
+			nodePackageJson: undefined,
+			pythonPkgInfo: {
+				data: parsePythonPkgInfo(`Metadata-Version: 2.1\nName: site\nVersion: ${version}\n`),
+				source: 'PKG-INFO',
+			},
+		}
+		const result = versionJson(context, {})
+		expect(result.package).toEqual({ name: 'site', version })
+		expect(result.deployment).toBe(deployment)
 	})
 })

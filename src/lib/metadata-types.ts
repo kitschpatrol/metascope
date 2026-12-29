@@ -168,7 +168,11 @@ export type GetMetadataBaseOptions = {
 	recursive?: boolean
 	/** Ignore files specified .gitignore in the file tree. Defaults to true. */
 	respectIgnored?: boolean
-	/** Only run these specific sources. Defaults to all sources when undefined. */
+	/**
+	 * Only run these specific sources. Defaults to all sources when undefined,
+	 * unless a built-in template defines a narrower selection. Sources passed
+	 * here replace the template's selection, and the two are never merged.
+	 */
 	sources?: SourceName[]
 	/** User-supplied data passed to templates. */
 	templateData?: TemplateData

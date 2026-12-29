@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import { exec } from 'tinyexec'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+	getEnclosingGitRepository,
 	getGitConfigs,
 	getGitRepositories,
 	getMatches,
@@ -246,5 +247,34 @@ describe('getGitRepositories', () => {
 			join(root, '.git/config'),
 			join(nested, '.git/config'),
 		])
+	})
+})
+
+describe('getEnclosingGitRepository', () => {
+	let root: string
+
+	beforeAll(async () => {
+		root = await mkdtemp(join(tmpdir(), 'metascope-enclosing-repository-'))
+		await mkdir(join(root, 'repository', '.git'), { recursive: true })
+		await mkdir(join(root, 'repository', 'packages', 'site'), { recursive: true })
+		// Linked worktrees and submodules have a `.git` file instead of a directory
+		await mkdir(join(root, 'repository', 'submodule', 'docs'), { recursive: true })
+		await writeFile(join(root, 'repository', 'submodule', '.git'), '')
+	})
+
+	afterAll(async () => {
+		await rm(root, { force: true, recursive: true })
+	})
+
+	it.each([
+		['repository', 'repository'],
+		['repository/packages/site', 'repository'],
+		['repository/submodule/docs', 'repository/submodule'],
+	])('should resolve %s to %s', (directory, expected) => {
+		expect(getEnclosingGitRepository(join(root, directory))).toBe(join(root, expected))
+	})
+
+	it('should return undefined outside a repository', () => {
+		expect(getEnclosingGitRepository(root)).toBeUndefined()
 	})
 })

@@ -145,8 +145,12 @@ export const codemeta = defineTemplate(
 
 		const poetry = pyproject?.data.tool?.poetry
 
+		// Normalized package.json data has empty strings for a missing name or version
+		const packageName = package_?.data.name === '' ? undefined : package_?.data.name
+		const packageVersion = package_?.data.version === '' ? undefined : package_?.data.version
+
 		const name =
-			package_?.data.name ??
+			packageName ??
 			pyproject?.data.project?.name ??
 			poetry?.name ??
 			setupPy?.data.name ??
@@ -191,7 +195,7 @@ export const codemeta = defineTemplate(
 			github?.data.description
 
 		const version =
-			package_?.data.version ??
+			packageVersion ??
 			pyproject?.data.project?.version ??
 			poetry?.version ??
 			setupPy?.data.version ??
@@ -215,7 +219,7 @@ export const codemeta = defineTemplate(
 			cinder?.data.id ??
 			obsidian?.data.id ??
 			xcode?.data.identifier ??
-			package_?.data.name ?? // Also has identifier value, but that has the version suffix
+			packageName ?? // Also has identifier value, but that has the version suffix
 			cm?.data.identifier
 
 		// ── Author ──────────────────────────────────────────────────
