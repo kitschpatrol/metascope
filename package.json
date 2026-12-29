@@ -78,7 +78,7 @@
 		"git-url-parse": "^17.0.1",
 		"gray-matter-es": "^0.2.1",
 		"jiti": "^2.7.0",
-		"lognow": "^0.8.10",
+		"lognow": "^0.9.0",
 		"package-json": "^10.0.1",
 		"picomatch": "^4.0.7",
 		"pkg-types": "^2.4.0",

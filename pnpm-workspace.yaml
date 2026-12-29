@@ -27,8 +27,8 @@ minimumReleaseAgeExclude:
   - '@typescript-eslint/visitor-keys@8.79.0'
   - '@vitest/eslint-plugin@1.6.30'
   - eslint-plugin-jsdoc@65.11.0
+  - lognow@0.9.0
   - magicast@0.6.1
-  - prettier-plugin-jsdoc@1.11.1
 overrides:
   # Fix GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Remove when the parent accepts the patched major.
   '@npmcli/map-workspaces@3.0.6>minimatch': 11.0.28
