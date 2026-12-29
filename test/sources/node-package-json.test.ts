@@ -111,25 +111,35 @@ describe('parse', () => {
 		})
 	})
 
+	it.each(['1.0', 'latest', '1.0.0.1', 'v1', 1])(
+		'should keep the invalid version %j and normalize the other fields',
+		(version) => {
+			const result = parse(
+				JSON.stringify({ author: 'Jane Doe <jane@example.com>', name: 'example', version }),
+			)
+
+			expect(result.name).toBe('example')
+			expect(result.version).toBe(String(version))
+			expect(result.author).toEqual({ email: 'jane@example.com', name: 'Jane Doe' })
+		},
+	)
+
+	it('should still normalize valid and missing versions', () => {
+		expect(parse('{ "name": "example", "version": " v1.2.3 " }').version).toBe('1.2.3')
+		expect(parse('{ "name": "example" }').version).toBe('')
+	})
+
 	it('should parse all fixtures without throwing', async () => {
 		const entries = await readdir(fixturesDirectory, { withFileTypes: true })
 		const directories = entries.filter((entry) => entry.isDirectory())
 
 		expect(directories.length).toBeGreaterThan(0)
 
-		// Some fixtures have invalid versions that fail normalization
-		const expectedFailures = new Set(['nxpublic-outcast'])
-
 		let parsedCount = 0
 		for (const directory of directories) {
 			const directoryPath = resolve(fixturesDirectory, directory.name)
 			const files = await readdir(directoryPath)
 			if (!files.includes('package.json')) {
-				continue
-			}
-
-			if (expectedFailures.has(directory.name)) {
-				parsedCount++
 				continue
 			}
 

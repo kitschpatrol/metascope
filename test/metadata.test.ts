@@ -146,6 +146,7 @@ describe('getMetadata', { timeout: 30_000 }, () => {
 	})
 
 	it.each([
+		['node-package-json/nxpublic-outcast', 'Outcast', '0.1'],
 		['python-pyproject-toml/ameli-special-functions', 'special-functions', '0.3.7'],
 		['python-setup-cfg/basic', 'example-package', '1.2.3'],
 		['ruby-gemspec/1step6thswmaestro-9', 'activerecord', '4.2.4'],

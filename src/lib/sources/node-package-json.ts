@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 // eslint-disable-next-line depend/ban-dependencies
 import { parsePackage } from 'read-pkg'
+import { valid } from 'semver'
 import type { OneOrMany, SourceRecord } from '../source'
 import { getMatches } from '../file-matching'
 import { defineSource } from '../source'
@@ -17,10 +18,25 @@ import { defineSource } from '../source'
 export type NodePackageJsonData = OneOrMany<SourceRecord<NormalizedPackageJson>> | undefined
 
 /**
- * Parse package.json content and return structured metadata.
+ * Parse package.json content and return structured metadata. Versions that
+ * aren't valid semver, like "1.0", are kept as written.
  */
 export function parse(content: string): NormalizedPackageJson {
-	return parsePackage(content)
+	const packageJson = parsePackage(content, { normalize: false })
+	const { version }: { version?: unknown } = packageJson
+	const isInvalidVersion =
+		(typeof version === 'string' || typeof version === 'number') &&
+		version !== '' &&
+		valid(String(version), { loose: true }) === null
+	if (!isInvalidVersion) {
+		return parsePackage(content)
+	}
+
+	// Normalization throws if the version is invalid, which would lose every other field
+	packageJson.version = ''
+	const normalized = parsePackage(packageJson)
+	normalized.version = String(version)
+	return normalized
 }
 
 export const nodePackageJsonSource = defineSource<'nodePackageJson'>({
