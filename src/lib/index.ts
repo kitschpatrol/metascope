@@ -21,6 +21,6 @@ export { templates } from './templates/index'
 export type { TemplateDataMetadata } from './templates/metadata'
 export type { TemplateDataProject } from './templates/project'
 export type { TemplateDataVersionJson } from './templates/version-json'
-export * as helpers from './utilities/template-helpers'
+export { setGrammarDirectory } from './utilities/grammar-directory'
 
-export { setGrammarDirectory } from './utilities/tree-sitter-wasm'
+export * as helpers from './utilities/template-helpers'

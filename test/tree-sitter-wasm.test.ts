@@ -1,8 +1,8 @@
 import { resolve, sep } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { Language, Parser } from 'web-tree-sitter'
+import { findGrammarDirectory } from '../src/lib/utilities/grammar-directory'
 import {
-	findGrammarDirectory,
 	getPythonLanguage,
 	getRubyLanguage,
 	initParser,
