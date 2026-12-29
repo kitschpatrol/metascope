@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
 
+## [0.14.0] - 2026-12-29
+
+### Added
+
+- Add `--template versionJson` and `templates.versionJson` with the exported `TemplateDataVersionJson` type for generating deployment metadata with a build timestamp, Git revision, package name and version, and `null` for missing values.
+- Set `versionJson` deployment to `preview` for SemVer prereleases and Python prereleases and development releases under PEP 440, and `main` otherwise.
+- Use local metadata sources and the nearest enclosing Git repository for `versionJson`, allowing monorepo packages to report their own name and version alongside the repository’s commit.
+- Add `commitHashLast`, `committerDateLast`, `isDetached`, and `tagNameNearest` to `gitStats` for the abbreviated HEAD hash, committer date, detached HEAD status, and nearest reachable tag.
+- Support GitHub `/commits/<ref>` URLs and percent-encoded slashes in `/tree/` refs when scanning remote repositories.
+
+### Changed
+
+- Run only the sources needed by the `codemeta`, `codemetaJson`, `metadata`, and `project` templates by default, avoiding unnecessary network requests. Explicit `--sources` or `sources` selections replace the template defaults.
+
+### Fixed
+
+- Treat empty `package.json` names and versions as missing so CodeMeta can fall back to other sources for the name, version, and identifier.
+- Preserve Xcode `Info.plist` metadata when `plist` 6 rejects unrelated numeric or date fields, including build variables in integer elements.
+
+### Documentation
+
+- Document the `versionJson` template, its deployment rules and monorepo behavior, add an output example, and refresh the existing metadata and template samples.
+- Explain built-in template source selection and explicit source overrides in the README, CLI help, and API documentation.
+- Document GitHub `/commits/<ref>` URLs for remote repository scans and brewpub’s role in publishing the Homebrew formula.
+
+### Maintenance
+
+- Refresh runtime dependencies, including `git-url-parse` 17, `plist` 6, `string-ts` 3, `tinyexec`, `updates`, and `lognow` 0.9.0 with its performance fixes.
+- Update development dependencies, including shared-config 8.16.0, chagent, and tsdown, adapt internal helpers to the new lint rules, and remove the standalone Linkinator configuration.
+- Upgrade pnpm to 12.31.0, refresh release-age exceptions, and move the ESLint 10 peer dependency exception for `eslint-plugin-jsx-a11y` to an override.
+- Retarget the `glob` overrides for npm CLI tooling and `unified-engine` to replace `glob` 10 with 15, and update the `minimatch` override for `@npmcli/map-workspaces` to 11.0.28.
+- Update GitHub Actions for Node.js setup, repository metadata synchronization, dependency updates, and releases. Fetch full history for dependency updates and verify release tag ancestry with `git merge-base`.
+- Copy the Python and Ruby Tree-sitter grammars before benchmarking and refresh the benchmark baseline, including `versionJson`. The `metadata` template takes about half as long in the offline project root benchmark.
+- Add regression coverage for template source selection, skipped network requests, `versionJson` output across ecosystems, enclosing repositories, Git revisions, and CodeMeta fallbacks.
+- Extend remote URL and Xcode property list tests, and align fixture validation with the more tolerant property list parser.
+
 ## [0.13.11] - 2026-12-02
 
 ### Fixed
@@ -689,3 +725,4 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
 [0.13.9]: https://github.com/kitschpatrol/metascope/compare/v0.13.8...v0.13.9
 [0.13.10]: https://github.com/kitschpatrol/metascope/compare/v0.13.9...v0.13.10
 [0.13.11]: https://github.com/kitschpatrol/metascope/compare/v0.13.10...v0.13.11
+[0.14.0]: https://github.com/kitschpatrol/metascope/compare/v0.13.11...v0.14.0
