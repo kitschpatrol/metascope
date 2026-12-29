@@ -157,7 +157,7 @@ function resolveAttribute(node: Node): string | undefined {
 	// Node is a `call` like `spec.name`  or a  `method_call`
 	if (node.type === 'call') {
 		const methodNode = node.childForFieldName('method')
-		return methodNode?.text ?? undefined
+		return methodNode?.text
 	}
 
 	return undefined
@@ -188,7 +188,7 @@ function tryParseDependency(
 	let methodName: string | undefined
 	if (methodNode.type === 'call') {
 		const inner = methodNode.childForFieldName('method')
-		methodName = inner?.text ?? undefined
+		methodName = inner?.text
 	} else {
 		// A plain identifier, or the whole node is the call: `spec.add_dependency("name")`
 		methodName = methodNode.text

@@ -7,6 +7,10 @@ import { parse, xcodeInfoPlistSource } from '../../src/lib/sources/xcode-info-pl
 const fixturesDirectory = resolve('test/fixtures/xcode-info-plist')
 const discoveryFixturesDirectory = resolve('test/fixtures/xcode-info-plist-discovery')
 
+const NEXT_LINE = '\u{85}'
+const LINE_SEPARATOR = '\u{2028}'
+const PARAGRAPH_SEPARATOR = '\u{2029}'
+
 // Fixture repository names and contents: cspell:ignore Blacktree PIVX qsplugin qswindowinterfaceplugin stonecoin stonecoinproject
 
 describe('xcodeInfoPlist source', () => {
@@ -179,7 +183,7 @@ describe('parse', () => {
 		expect(parse('not a plist')).toBeUndefined()
 	})
 
-	it.each(['\u{85}', '\u{2028}', '\u{2029}'])(
+	it.each([NEXT_LINE, LINE_SEPARATOR, PARAGRAPH_SEPARATOR])(
 		'should preserve a Unicode separator (%j) inside a bundle name',
 		(separator) => {
 			const name = `First${separator}Second`
@@ -190,6 +194,28 @@ describe('parse', () => {
 			expect(result?.name).toBe(name)
 		},
 	)
+
+	it.each([
+		['a build variable in an integer', '<integer>$(CURRENT_PROJECT_VERSION)</integer>'],
+		['an integer padded with whitespace', '<integer>\n5\n</integer>'],
+		['an integer outside the 64-bit range', '<integer>99999999999999999999</integer>'],
+		['a malformed real', '<real>1.5junk</real>'],
+		['a date without a time', '<date>2024-01-01</date>'],
+	])('should keep the other values of a plist with %s', (_name, element) => {
+		const result = parse(`<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>Example</string>
+	<key>Other</key>
+	${element}
+	<key>CFBundleShortVersionString</key>
+	<string>1.2.3</string>
+</dict>
+</plist>`)
+
+		expect(result).toMatchObject({ name: 'Example', version: '1.2.3' })
+	})
 
 	it('should reject prototype keys in an OpenStep dictionary', () => {
 		expect(parse('{ "__proto__" = { CFBundleName = Injected; }; }')).toBeUndefined()

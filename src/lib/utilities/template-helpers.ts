@@ -1,5 +1,4 @@
 /* eslint-disable complexity */
-/* eslint-disable ts/no-restricted-types */
 import is from '@sindresorhus/is'
 import { replaceCore } from 'case-police'
 import abbreviates from 'case-police/dict/abbreviates.json' with { type: 'json' }
@@ -41,6 +40,7 @@ export function firstOf<T>(value: T | T[] | undefined): T | undefined {
  * Wrap a value in an array if it isn't one already. Returns an empty array for
  * `undefined` or `null`.
  */
+// eslint-disable-next-line unicorn/no-null -- Null is a documented input that produces an empty array.
 export function ensureArray<T>(value: null | T | T[] | undefined): T[] {
 	if (value === undefined || value === null) {
 		return []
@@ -381,7 +381,7 @@ export function dependencyNames(
 					...(filter === 'prod' ? [] : (codemeta.softwareSuggestions ?? [])),
 					...(filter === 'dev' ? [] : (codemeta.softwareRequirements ?? [])),
 				]
-					.map((value) => value.name ?? value.identifier ?? undefined)
+					.map((value) => value.name ?? value.identifier)
 					.filter((value) => value !== undefined),
 			),
 		].toSorted(),

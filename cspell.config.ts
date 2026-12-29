@@ -15,7 +15,6 @@ export default cspellConfig({
 		'bindir',
 		'biotools',
 		'bschlenk',
-		'caddyserver',
 		'cakir',
 		'cassimon',
 		'certmagic',

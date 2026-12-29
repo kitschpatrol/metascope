@@ -274,8 +274,8 @@ const DEFAULT_MATCH_OPTIONS: Required<Omit<MatchOptions, 'path'>> & { path: stri
  * - Memoizes the file tree internally (keyed by path + respectIgnored)
  * - Auto-prepends `**\/` to patterns when `options.recursive` is true
  * - Always uses case-insensitive matching
- * - When `options.workspaces` is set, also matches files in workspace directories
- *   dynamically.
+ * - When `options.workspaces` is set, also matches files in workspace
+ *   directories dynamically.
  *
  * @param options - Must include `path`; optionally `recursive`,
  *   `respectIgnored`, and `workspaces`
@@ -352,10 +352,10 @@ const GIT_SUBDIRECTORIES_IGNORE = '**/.git/*/**'
  * file tree deliberately excludes. Returns absolute paths to the entries that
  * exist and pass `accept`, shallowest first.
  *
- * - Non-recursive: checks the root and each workspace directory directly, with no
- *   filesystem walk
- * - Recursive: walks the tree for nested repositories, skipping git-ignored paths
- *   like the file tree does
+ * - Non-recursive: checks the root and each workspace directory directly, with
+ *   no filesystem walk
+ * - Recursive: walks the tree for nested repositories, skipping git-ignored
+ *   paths like the file tree does
  */
 async function findGitEntries(
 	options: MatchOptions,

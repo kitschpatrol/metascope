@@ -139,9 +139,9 @@ type RepositoryLocation = {
 const GIT_SUFFIX_REGEX = /\.git$/v
 
 /**
- * GitHub URLs with paths beyond `/tree/` and `/blob/` are not understood by
- * git-url-parse: `/commit/<sha>` is silently dropped and `/releases/tag/<tag>`
- * comes through as a deep repository path. Inspect the URL path directly, trim
+ * GitHub URLs with paths beyond `/tree/` and `/blob/` are not cloneable as-is,
+ * and git-url-parse only reports a ref for `/commits/<ref>`, not for
+ * `/commit/<sha>` or `/releases/tag/<tag>`. Inspect the URL path directly, trim
  * it back to `owner/name`, and pull out the ref when the path names one.
  */
 function resolveGitHubLocation(
@@ -170,6 +170,10 @@ function resolveGitHubLocation(
 		return { cloneUrl, reference: rest[0], repositoryPath }
 	}
 
+	if (kind === 'commits' && parsed.ref !== '') {
+		return { cloneUrl, reference: parsed.ref, repositoryPath }
+	}
+
 	if (kind === 'releases' && rest[0] === 'tag' && rest[1] !== undefined) {
 		return { cloneUrl, reference: rest[1], repositoryPath }
 	}
@@ -189,9 +193,11 @@ function resolveGitHubLocation(
  * Supported forms, in addition to plain clone URLs:
  *
  * - `<url>#<ref>` checks out a branch, tag, or commit
- * - GitHub `/tree/<ref>/<path>` and `/blob/<ref>/<path>` URLs (and the equivalent
- *   GitLab and Bitbucket browse URLs) set the ref and the subdirectory to scan
- * - GitHub `/commit/<sha>` and `/releases/tag/<tag>` URLs set the ref
+ * - GitHub `/tree/<ref>/<path>` and `/blob/<ref>/<path>` URLs (and the
+ *   equivalent GitLab and Bitbucket browse URLs) set the ref and the
+ *   subdirectory to scan
+ * - GitHub `/commit/<sha>`, `/commits/<ref>`, and `/releases/tag/<tag>` URLs
+ *   set the ref
  *
  * Branch names containing slashes are ambiguous in `/tree/` URLs; use the
  * `#<ref>` form for those.

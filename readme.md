@@ -408,7 +408,7 @@ When `path` is a git URL rather than a local directory, metascope clones the rep
 - `git@github.com:owner/repo.git` and `ssh://git@github.com/owner/repo.git`
 - `git://` and `file://` URLs, and `git+https://` / `git+ssh://` as found in `package.json` repository fields
 - `<url>#<ref>` to check out a branch, tag, or commit instead of the default branch
-- GitHub `/tree/<ref>/<path>` and `/blob/<ref>/<path>` URLs, which set the ref and scope the scan to the subdirectory (`/commit/<sha>` and `/releases/tag/<tag>` URLs set the ref as well)
+- GitHub `/tree/<ref>/<path>` and `/blob/<ref>/<path>` URLs, which set the ref and scope the scan to the subdirectory (`/commit/<sha>`, `/commits/<ref>`, and `/releases/tag/<tag>` URLs set the ref as well)
 
 Bare `owner/repo` shorthand is _not_ treated as a URL, since it is a valid relative path.
 
@@ -705,7 +705,7 @@ Jacob Peddicord's [askalono](https://github.com/jpeddicord/askalono) project ins
 
 Please open an issue to discuss changes before submitting a pull request. Unsolicited PRs are unlikely to be merged.
 
-This repository uses [ksc](https://github.com/kitschpatrol/shared-config) to handle linting and formatting with the usual tools, plus [mdat](https://github.com/kitschpatrol/mdat) for readme placeholder expansion, and [chagent](https://github.com/kitschpatrol/chagent) to maintain the [changelog](changelog.md).
+This repository uses [ksc](https://github.com/kitschpatrol/shared-config) to handle linting and formatting with the usual tools, plus [mdat](https://github.com/kitschpatrol/mdat) for readme placeholder expansion, [chagent](https://github.com/kitschpatrol/chagent) to maintain the [changelog](changelog.md), and [brewpub](https://github.com/kitschpatrol/brewpub) to publish the Homebrew formula.
 
 <!-- /contributing -->
 

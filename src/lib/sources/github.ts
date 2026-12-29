@@ -488,18 +488,18 @@ function mapRepositoryData(
 
 	return {
 		archivedAt: data.archivedAt ?? undefined,
-		codeOfConduct: data.codeOfConduct?.name ?? undefined,
+		codeOfConduct: data.codeOfConduct?.name,
 		commitsAheadUpstream: extras.commitsAheadUpstream,
 		commitsBehindUpstream: extras.commitsBehindUpstream,
 		contributorCount: data.contributorCount,
 		createdAt: data.createdAt,
 		databaseId: data.databaseId,
-		defaultBranch: data.defaultBranchRef?.name ?? undefined,
+		defaultBranch: data.defaultBranchRef?.name,
 		description: data.description ?? undefined,
 		discussionCount: data.discussions.totalCount,
 		diskUsageBytes: data.diskUsage === null ? undefined : data.diskUsage * 1000,
 		forkCount: data.forkCount,
-		forkedFrom: data.parent?.url ?? undefined,
+		forkedFrom: data.parent?.url,
 		fundingLinks:
 			data.fundingLinks.length > 0
 				? data.fundingLinks.map((link) => ({ platform: link.platform, url: link.url }))
@@ -526,8 +526,8 @@ function mapRepositoryData(
 		isTemplate: data.isTemplate,
 		languages: extractLanguages(data),
 		// License: undefined, // License from GitHub requires REST; codemeta already provides this
-		licenseKey: data.licenseInfo?.key ?? undefined,
-		licenseName: data.licenseInfo?.name ?? undefined,
+		licenseKey: data.licenseInfo?.key,
+		licenseName: data.licenseInfo?.name,
 		licenseSpdxId:
 			data.licenseInfo?.spdxId === 'NOASSERTION'
 				? undefined
@@ -539,16 +539,16 @@ function mapRepositoryData(
 		openGraphImageUrl: data.openGraphImageUrl,
 		ownerLogin: data.owner.login,
 		ownerType: data.owner.__typename,
-		parentNameWithOwner: data.parent?.nameWithOwner ?? undefined,
-		primaryLanguage: data.primaryLanguage?.name ?? undefined,
+		parentNameWithOwner: data.parent?.nameWithOwner,
+		primaryLanguage: data.primaryLanguage?.name,
 		pullRequestCountClosed: data.closedPullRequests.totalCount,
 		pullRequestCountMerged: data.mergedPullRequests.totalCount,
 		pullRequestCountOpen: data.openPullRequests.totalCount,
 		pushedAt: data.pushedAt ?? undefined,
 		releaseCount: data.releases.totalCount === 0 ? undefined : data.releases.totalCount,
-		releaseDateLatest: data.latestRelease?.createdAt ?? undefined,
+		releaseDateLatest: data.latestRelease?.createdAt,
 		releaseDownloadCount,
-		releaseVersionLatest: data.latestRelease?.tagName ?? undefined,
+		releaseVersionLatest: data.latestRelease?.tagName,
 		securityPolicyUrl: data.securityPolicyUrl ?? undefined,
 		settings: {
 			allowUpdateBranch: data.allowUpdateBranch,
@@ -567,13 +567,13 @@ function mapRepositoryData(
 		sshUrl: data.sshUrl,
 		stargazerCount: data.stargazerCount,
 		submoduleCount: countSubmodules(data.gitmodules?.text ?? undefined),
-		templateFrom: data.templateRepository?.url ?? undefined,
+		templateFrom: data.templateRepository?.url,
 		topics: data.repositoryTopics.nodes.map((n) => n.topic.name),
 		updatedAt: data.updatedAt,
 		url: data.url,
 		usesCustomOpenGraphImage: data.usesCustomOpenGraphImage,
 		visibility: data.visibility,
-		vulnerabilityAlertCount: data.vulnerabilityAlerts?.totalCount ?? undefined,
+		vulnerabilityAlertCount: data.vulnerabilityAlerts?.totalCount,
 		watcherCount: data.watchers.totalCount,
 	}
 }

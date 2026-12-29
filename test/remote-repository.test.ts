@@ -173,6 +173,24 @@ describe('parseRemoteRepository', () => {
 			expected: {
 				cacheKey: ['github.com', 'kitschpatrol', 'metascope'],
 				cloneUrl: 'https://github.com/kitschpatrol/metascope.git',
+				ref: 'main',
+			},
+			input: 'https://github.com/kitschpatrol/metascope/commits/main',
+			name: 'GitHub commits URL',
+		},
+		{
+			expected: {
+				cloneUrl: 'https://github.com/kitschpatrol/metascope',
+				ref: 'feature/x',
+				subdirectory: 'src',
+			},
+			input: 'https://github.com/kitschpatrol/metascope/tree/feature%2Fx/src',
+			name: 'GitHub tree URL with an encoded slash in the ref',
+		},
+		{
+			expected: {
+				cacheKey: ['github.com', 'kitschpatrol', 'metascope'],
+				cloneUrl: 'https://github.com/kitschpatrol/metascope.git',
 				ref: 'v1.0.0',
 			},
 			input: 'https://github.com/kitschpatrol/metascope/releases/tag/v1.0.0',

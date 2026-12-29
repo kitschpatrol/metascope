@@ -1,5 +1,4 @@
 /* eslint-disable unicorn/no-null */
-/* eslint-disable ts/no-restricted-types */
 
 import { prerelease } from 'semver'
 import type { MetadataContext, SourceName } from '../metadata-types'

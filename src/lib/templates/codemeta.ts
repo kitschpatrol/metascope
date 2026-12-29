@@ -785,9 +785,9 @@ function gemspecAuthors(
  * nodes, dropping any without identifying information.
  */
 function codemetaPersonsOrOrgsToLd(
-	persons: CodeMetaJsonPersonOrOrg[] | undefined,
+	persons: CodeMetaJsonPersonOrOrg[] = [],
 ): CodemetaPersonOrOrgLd[] {
-	return (persons ?? [])
+	return persons
 		.map((p) =>
 			toPersonOrOrgLd({
 				affiliation: p.affiliation,

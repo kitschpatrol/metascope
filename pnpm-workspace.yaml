@@ -4,25 +4,47 @@ allowBuilds:
   tree-sitter-ruby: false
 ignoreWorkspaceRootCheck: true
 minimumReleaseAgeExclude:
-  - '@kitschpatrol/chagent@0.9.0'
-  - brewpub@0.5.2
-  - mdat-plugin-cli-help@3.4.3
+  - '@kitschpatrol/cspell-config@8.16.0'
+  - '@kitschpatrol/eslint-config@8.16.0'
+  - '@kitschpatrol/knip-config@8.16.0'
+  - '@kitschpatrol/mdat-config@8.16.0'
+  - '@kitschpatrol/prettier-config@8.16.0'
+  - '@kitschpatrol/remark-config@8.16.0'
+  - '@kitschpatrol/repo-config@8.16.0'
+  - '@kitschpatrol/shared-config@8.16.0'
+  - '@kitschpatrol/stylelint-config@8.16.0'
+  - '@kitschpatrol/typescript-config@8.16.0'
+  - '@stylistic/eslint-plugin@6.1.2'
+  - '@typescript-eslint/eslint-plugin@8.79.0'
+  - '@typescript-eslint/parser@8.79.0'
+  - '@typescript-eslint/project-service@8.79.0'
+  - '@typescript-eslint/scope-manager@8.79.0'
+  - '@typescript-eslint/tsconfig-utils@8.79.0'
+  - '@typescript-eslint/type-utils@8.79.0'
+  - '@typescript-eslint/types@8.79.0'
+  - '@typescript-eslint/typescript-estree@8.79.0'
+  - '@typescript-eslint/utils@8.79.0'
+  - '@typescript-eslint/visitor-keys@8.79.0'
+  - '@vitest/eslint-plugin@1.6.30'
+  - eslint-plugin-jsdoc@65.11.0
+  - magicast@0.6.1
+  - prettier-plugin-jsdoc@1.11.1
 overrides:
-  # Fix GHSA-3g3m-2fjr-6pw4 (glob) and GHSA-g3hv-75wg-m249 (minimatch).
-  # Remove each override when its parent accepts the patched major.
-  '@npmcli/map-workspaces@3.0.6>glob': 14.0.6
-  '@npmcli/map-workspaces@3.0.6>minimatch': 11.0.8
-  '@npmcli/package-json@5.2.1>glob': 14.0.6
-  unified-engine@11.3.0>glob: 14.0.6
+  # Fix GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Remove when the parent accepts the patched major.
+  '@npmcli/map-workspaces@3.0.6>minimatch': 11.0.28
+  # Fix GHSA-3g3m-2fjr-6pw4 in glob 10, which has no patched release.
+  # These callers use glob's promise API. Remove each override when the caller upgrades from glob 10.
+  '@npmcli/map-workspaces@3>glob@10': ^15.0.0
+  '@npmcli/package-json@5>glob@10': ^15.0.0
+  # Remove once the installed version declares ESLint 10 support.
+  # https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/issues/1075
+  # https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/pull/1081
+  eslint-plugin-jsx-a11y@6>eslint:peer: ^10.0.0
+  # unified-engine 11 uses hasMagic() and the promise returned by glob(). Remove when v11 leaves the tree.
+  'unified-engine@11>glob@10': ^15.0.0
 packages:
   - '!test/fixtures/**'
   - '.'
-peerDependencyRules:
-  allowedVersions:
-    # Remove once the installed version declares ESLint 10 support.
-    # https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/issues/1075
-    # https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/pull/1081
-    eslint-plugin-jsx-a11y@6>eslint: ^10.0.0
 permissions:
   '@kitschpatrol/shared-config':
     skills: true

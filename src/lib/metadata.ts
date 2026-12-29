@@ -269,6 +269,7 @@ export async function getMetadata(
  * Extract metadata from a project directory.
  */
 export async function getMetadata<T>(
+	// eslint-disable-next-line unicorn/prefer-default-parameters -- A default parameter would not replace null passed by JavaScript callers.
 	options?: PartialPath<GetMetadataOptions> | PartialPath<GetMetadataTemplateOptions<T>>,
 ): Promise<MetadataContext | T> {
 	const startTime = performance.now()

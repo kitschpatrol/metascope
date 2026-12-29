@@ -71,6 +71,9 @@ const XCODE_VARIABLE_RE = /\$[\(\{][^\)\}]+[\)\}]/v
 /** XML comment, including malformed ones with `--` inside. */
 const XML_COMMENT_RE = /<!--[\s\S]*?-->/gv
 
+/** Number or date element, whose value is never used here. */
+const XML_NUMBER_OR_DATE_RE = /<(date|integer|real)>[^<]*<\/\1>/gv
+
 /**
  * Bundle identifier left at a project template's default, e.g. the
  * `com.yourcompany.openFrameworks` in openFrameworks'
@@ -108,11 +111,18 @@ const PLATFORM_NAME_MAP: Record<string, string> = {
 export function parse(content: string): InfoPlist | undefined {
 	// Some real-world Info.plists trip xmldom (>=0.9): comments with `--`
 	// inside, or leading whitespace/comments before the `<?xml ?>` declaration.
-	// Retry with comments stripped and leading whitespace trimmed — plist
-	// itself ignores comment nodes, so this changes nothing for well-formed
-	// input.
+	// Others trip plist (>=6), which rejects the whole file over one malformed
+	// number or date, like a build variable in an `<integer>`. Retry with
+	// comments stripped, numbers and dates replaced, and leading whitespace
+	// trimmed. None of those values are used, so nothing is lost.
 	const data =
-		tryParsePlist(content) ?? tryParsePlist(content.replaceAll(XML_COMMENT_RE, '').trimStart())
+		tryParsePlist(content) ??
+		tryParsePlist(
+			content
+				.replaceAll(XML_COMMENT_RE, '')
+				.replaceAll(XML_NUMBER_OR_DATE_RE, '<integer>0</integer>')
+				.trimStart(),
+		)
 	if (!data) {
 		return undefined
 	}

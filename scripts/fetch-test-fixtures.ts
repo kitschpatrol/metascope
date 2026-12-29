@@ -175,10 +175,19 @@ function isValidPlist(_filename: string, content: string): boolean {
 	}
 
 	// Match parser fallback: xmldom (>=0.9) rejects comments containing `--`
-	// or leading whitespace before the `<?xml ?>` declaration. plist ignores
-	// comment nodes anyway, so retry with them stripped and leading
+	// or leading whitespace before the `<?xml ?>` declaration, and plist (>=6)
+	// rejects malformed numbers and dates. The parser uses none of them, so
+	// retry with comments stripped, numbers and dates replaced, and leading
 	// whitespace trimmed.
-	return tryParse(content) || tryParse(content.replaceAll(/<!--[\s\S]*?-->/gv, '').trimStart())
+	return (
+		tryParse(content) ||
+		tryParse(
+			content
+				.replaceAll(/<!--[\s\S]*?-->/gv, '')
+				.replaceAll(/<(date|integer|real)>[^<]*<\/\1>/gv, '<integer>0</integer>')
+				.trimStart(),
+		)
+	)
 }
 
 function isValidArduinoLibraryProperties(filename: string, content: string): boolean {
