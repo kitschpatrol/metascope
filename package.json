@@ -43,7 +43,9 @@
 		"dist"
 	],
 	"scripts": {
+		"prebench": "tsx scripts/copy-grammars.ts",
 		"bench": "vitest bench --run --no-file-parallelism",
+		"prebench:baseline": "tsx scripts/copy-grammars.ts",
 		"bench:baseline": "vitest bench --run --no-file-parallelism --mode benchmark-baseline --reporter=json --outputFile=test/benchmarks/baseline.json",
 		"bench:licenses": "tsx scripts/benchmark-license-matching.ts",
 		"prebuild": "pnpm generate-license-fingerprints",

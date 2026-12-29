@@ -86,6 +86,7 @@ export default cspellConfig({
 		'parklines',
 		'peddicord',
 		'pitrich',
+		'prebench',
 		'premajor',
 		'preminor',
 		'prettyversion',
