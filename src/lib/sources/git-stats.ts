@@ -124,6 +124,21 @@ type TrackedInfo = Pick<GitStatsInfo, 'submoduleCount'> & {
 }
 
 /**
+ * Git processes can keep their working directory locked on Windows. Finish
+ * parallel reads before callers clean up the repository, even if one fails.
+ */
+async function waitForGit<const T extends ReadonlyArray<Promise<unknown>>>(
+	reads: T,
+): Promise<{ -readonly [K in keyof T]: Awaited<T[K]> }> {
+	try {
+		return await Promise.all(reads)
+	} catch (error) {
+		await Promise.allSettled(reads)
+		throw error
+	}
+}
+
+/**
  * Run git in a repository and return its standard output.
  */
 async function git(cwd: string, gitArguments: string[]): Promise<string> {
@@ -381,7 +396,7 @@ async function getTrackedFiles(cwd: string, cache?: FileSizeCache): Promise<Trac
 		return join(cwd, file)
 	})
 
-	const [trackedSizeBytes, submoduleCount] = await Promise.all([
+	const [trackedSizeBytes, submoduleCount] = await waitForGit([
 		sumFileSizes(files, cache),
 		countSubmodules(cwd, gitlinks),
 	])
@@ -427,7 +442,7 @@ async function getRemoteStatus(
 	remotes: string[],
 	remoteReferences: Set<string>,
 ): Promise<Record<string, AheadBehind>> {
-	const entries = await Promise.all(
+	const entries = await waitForGit(
 		remotes.map(async (remote) => {
 			const reference = ['main', 'master']
 				.map((branch) => `refs/remotes/${remote}/${branch}`)
@@ -534,7 +549,7 @@ export const gitStatsSource = defineSource<'gitStats'>({
 		const referencesPromise = getReferences(input)
 		const remotesPromise = getRemoteNames(input)
 		const remoteStatusPromise = (async (): Promise<Record<string, AheadBehind>> => {
-			const [head, references, remotes] = await Promise.all([
+			const [head, references, remotes] = await waitForGit([
 				headPromise,
 				referencesPromise,
 				remotesPromise,
@@ -555,7 +570,7 @@ export const gitStatsSource = defineSource<'gitStats'>({
 			hasLfs,
 			headCommit,
 			tagNameNearest,
-		] = await Promise.all([
+		] = await waitForGit([
 			statusPromise,
 			historyPromise,
 			referencesPromise,
@@ -620,7 +635,7 @@ export const gitVersionSource = defineSource<'gitStats'>({
 	key: 'gitStats',
 	async parse(input) {
 		// Share gitStats' interpretation of detached HEAD and index failures.
-		const [{ branchCurrent, isDetached }, commit, tagNameNearest] = await Promise.all([
+		const [{ branchCurrent, isDetached }, commit, tagNameNearest] = await waitForGit([
 			getStatus(input, 'branch'),
 			getHeadCommit(input),
 			getNearestTag(input),
