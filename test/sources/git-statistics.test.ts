@@ -252,6 +252,24 @@ describe('git statistics source', () => {
 			})
 		})
 
+		it('orders dotted tags with equal numeric parts by name, even without releases', async () => {
+			await commit(root, { date: '2020-01-01T12:00:00-05:00' })
+			await git(root, 'tag', 'project-3.1')
+			await commit(root, { date: '2022-01-01T12:00:00-05:00' })
+			await git(root, 'tag', 'beta-3.1.0')
+			await git(root, 'tag', 'project-12')
+
+			const result = firstOf(await gitStatsSource.extract({ options: { path: root } }))
+
+			expect(result?.data).toMatchObject({
+				tagCount: 3,
+				tagDateLatest: '2020-01-01T12:00:00-05:00',
+				tagNameLatest: 'project-3.1',
+			})
+			expect(result?.data.tagReleaseCount).toBeUndefined()
+			expect(result?.data.tagVersionLatest).toBeUndefined()
+		})
+
 		it('should name the ref a detached HEAD was checked out from', async () => {
 			await commit(root)
 			await git(root, 'tag', 'v1.0.0')
