@@ -2,7 +2,8 @@ import { readdir, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetMatchCache } from '../../src/lib/file-matching'
-import { parse as parseCargoToml, rustCargoTomlSource } from '../../src/lib/sources/rust-cargo-toml'
+import { parse as parseCargoToml } from '../../src/lib/parsers/rust-cargo-toml-parser'
+import { rustCargoTomlSource } from '../../src/lib/sources/rust-cargo-toml'
 
 const fixturesDirectory = resolve('test/fixtures/rust-cargo-toml')
 

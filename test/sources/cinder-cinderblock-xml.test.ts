@@ -2,10 +2,8 @@ import { readdir, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetMatchCache } from '../../src/lib/file-matching'
-import {
-	cinderCinderblockXmlSource,
-	parse as parseCinderCinderblock,
-} from '../../src/lib/sources/cinder-cinderblock-xml'
+import { parse as parseCinderCinderblock } from '../../src/lib/parsers/cinder-cinderblock-xml-parser'
+import { cinderCinderblockXmlSource } from '../../src/lib/sources/cinder-cinderblock-xml'
 
 const fixturesDirectory = resolve('test/fixtures/cinder-cinderblock-xml')
 

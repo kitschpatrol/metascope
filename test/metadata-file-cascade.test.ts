@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MetadataContext } from '../src/lib/metadata-types'
 import { sourceNames } from '../src/lib/metadata'
-import { parse as parseMetadata } from '../src/lib/sources/metadata-file'
+import { parse as parseMetadata } from '../src/lib/parsers/metadata-file-parser'
 import { codemeta } from '../src/lib/templates/codemeta'
 import { codemetaJson } from '../src/lib/templates/codemeta-json'
 
