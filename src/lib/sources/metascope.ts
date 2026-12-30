@@ -59,8 +59,8 @@ export const metascopeSource = defineSource<'metascope'>({
 				remote: context.remote,
 				scannedAt: new Date().toISOString(),
 				version,
-				workspaceDirectories: getWorkspaces(basePath, workspaces).map((directory) =>
-					formatPath(directory, basePath, absolute),
+				workspaceDirectories: getWorkspaces(basePath, workspaces, context.options.matchCache).map(
+					(directory) => formatPath(directory, basePath, absolute),
 				),
 			},
 			source: input,

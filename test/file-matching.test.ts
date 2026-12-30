@@ -17,6 +17,7 @@ import { firstOf } from '../src/lib/utilities/template-helpers'
 
 // Record directory depth limits without changing the results of the walks.
 const treeWalks = vi.hoisted(() => [] as Array<number | undefined>)
+const repositoryWalks = vi.hoisted(() => vi.fn())
 vi.mock('tinyglobby', async (importOriginal) => {
 	const actual = await importOriginal<typeof Tinyglobby>()
 	return {
@@ -24,6 +25,8 @@ vi.mock('tinyglobby', async (importOriginal) => {
 		async glob(patterns: string | string[], options?: Tinyglobby.GlobOptions) {
 			if (patterns === '**') {
 				treeWalks.push(options?.deep)
+			} else if (patterns === '**/.git') {
+				repositoryWalks()
 			}
 
 			return actual.glob(patterns, options)
@@ -57,6 +60,7 @@ describe('file tree laziness', () => {
 	beforeEach(() => {
 		resetMatchCache()
 		treeWalks.length = 0
+		repositoryWalks.mockClear()
 	})
 
 	it('should share one walk between concurrent callers', async () => {
@@ -67,6 +71,17 @@ describe('file tree laziness', () => {
 
 	it('should not walk the file tree when no selected source matches files', async () => {
 		await getMetadata({ offline: true, path: project, sources: ['gitStats', 'codeStats'] })
+		expect(treeWalks).toEqual([])
+	})
+
+	it('should search for repositories only once for Git config and statistics', async () => {
+		await getMetadata({
+			offline: true,
+			path: project,
+			recursive: true,
+			sources: ['gitConfig', 'gitStats'],
+		})
+		expect(repositoryWalks).toHaveBeenCalledOnce()
 		expect(treeWalks).toEqual([])
 	})
 
@@ -107,6 +122,37 @@ describe('file tree laziness', () => {
 		expect(await getMatches({ path: project }, ['**/package.json'])).toHaveLength(2)
 		expect(treeWalks).toEqual([0, undefined])
 	})
+})
+
+it('keeps workspace selections separate across phases of overlapping scans', async () => {
+	const project = await mkdtemp(join(tmpdir(), 'metascope-concurrent-'))
+	try {
+		const workspaces = ['one', 'two']
+		for (const name of workspaces) {
+			const directory = join(project, name, '.github', 'workflows')
+			await mkdir(directory, { recursive: true })
+			await writeFile(join(directory, 'ci.yml'), `name: ${name}\n`)
+		}
+
+		const results = await Promise.all(
+			workspaces.map(async (workspace) =>
+				getMetadata({
+					absolute: false,
+					offline: true,
+					path: project,
+					respectIgnored: false,
+					sources: ['metascope', 'nodePackageJson', 'githubActions'],
+					workspaces: [workspace],
+				}),
+			),
+		)
+		for (const [index, result] of results.entries()) {
+			expect(result.metascope?.data.workspaceDirectories).toEqual([workspaces[index]])
+			expect(firstOf(result.githubActions)?.data.name).toBe(workspaces[index])
+		}
+	} finally {
+		await rm(project, { force: true, recursive: true })
+	}
 })
 
 describe('shallow file discovery', () => {

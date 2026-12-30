@@ -15,7 +15,7 @@ import type {
 } from './metadata-types.js'
 import type { MetadataSource, SourceContext } from './source.js'
 import type { TemplateMap, TemplateName } from './templates/index.js'
-import { resetMatchCache } from './file-matching.js'
+import { MatchCache } from './file-matching.js'
 import { log } from './log'
 import { DEFAULT_GET_METADATA_OPTIONS } from './metadata-types.js'
 import { checkoutRemoteRepository, parseRemoteRepository } from './remote-repository'
@@ -318,8 +318,9 @@ export async function getMetadata<T>(
 		// Resolve template from options (built-in name or function)
 		const template = resolveTemplate(resolvedOptions.template)
 
-		// Reset match cache to ensure fresh results for each getMetadata call
-		resetMatchCache()
+		// Share filesystem work across phases without retaining the tree
+		// between calls or resetting another scan's work in flight.
+		const matchCache = new MatchCache()
 
 		const activeSources = selectSources(resolvedOptions.sources, template)
 
@@ -392,6 +393,7 @@ export async function getMetadata<T>(
 					credentials: phaseSources.some((s) => usesCredentials(s))
 						? await credentialsPromise
 						: resolvedOptions.credentials,
+					matchCache,
 					path: absolutePath,
 				},
 				remote: lease?.info,

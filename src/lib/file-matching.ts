@@ -16,20 +16,23 @@ import { log } from './log'
 
 type FileTree = { depth: number; files: Promise<string[]> }
 
-// The ignore and tree caches hold promises, so concurrent sources share one git
-// call and one filesystem walk
-const ignoreCache = new Map<string, Promise<string[]>>()
-const matchCache = new Map<string, FileTree>()
-const workspaceCache = new Map<string, string[]>()
+/** One extraction's shared discovery results, including work still in flight. */
+export class MatchCache {
+	readonly ignores = new Map<string, Promise<string[]>>()
+	readonly repositories = new WeakMap<MatchOptions, Promise<string[]>>()
+	readonly trees = new Map<string, FileTree>()
+	readonly workspaces = new Map<string, string[]>()
+}
+
+// Standalone source calls and benchmarks can also share a tree.
+let defaultCache = new MatchCache()
 
 /**
  * Clear the memoized ignore pattern, file tree, and workspace caches. Call
  * between test runs or when the same path needs to be re-scanned.
  */
 export function resetMatchCache(): void {
-	ignoreCache.clear()
-	matchCache.clear()
-	workspaceCache.clear()
+	defaultCache = new MatchCache()
 }
 
 // ─── File Tree ──────────────────────────────────────────────────────
@@ -104,13 +107,17 @@ async function readIgnorePatterns(
 /**
  * Memoized `readIgnorePatterns`, keyed by path + respectIgnored.
  */
-async function getIgnorePatterns(path: string, respectIgnored: boolean): Promise<string[]> {
+async function getIgnorePatterns(
+	path: string,
+	respectIgnored: boolean,
+	cache: MatchCache,
+): Promise<string[]> {
 	const key = `${path}\0${respectIgnored ? '1' : '0'}`
-	let ignore = ignoreCache.get(key)
+	let ignore = cache.ignores.get(key)
 
 	if (!ignore) {
 		ignore = readIgnorePatterns(path, respectIgnored)
-		ignoreCache.set(key, ignore)
+		cache.ignores.set(key, ignore)
 	}
 
 	return ignore
@@ -120,9 +127,13 @@ async function getIgnorePatterns(path: string, respectIgnored: boolean): Promise
  * Walk a directory for its full recursive file tree, excluding ignored paths
  * and git's internal `.git` directory.
  */
-async function buildTree(path: string, respectIgnored: boolean): Promise<string[]> {
+async function buildTree(
+	path: string,
+	respectIgnored: boolean,
+	cache: MatchCache,
+): Promise<string[]> {
 	log.debug(`Building file tree (respectIgnored: ${respectIgnored})...`)
-	const ignore = await getIgnorePatterns(path, respectIgnored)
+	const ignore = await getIgnorePatterns(path, respectIgnored, cache)
 
 	// Never traverse into symlinked directories: pnpm layouts contain
 	// symlink cycles (e.g. monorepo test fixtures linking back to the
@@ -147,11 +158,12 @@ async function buildShallowTree(
 	respectIgnored: boolean,
 	depth: number,
 	key: string,
+	cache: MatchCache,
 ): Promise<string[]> {
 	// If another source (notably fileStats) needs a deeper walk in this
 	// phase, share that walk before doing any I/O.
 	await setImmediate()
-	const deeper = matchCache.get(key)
+	const deeper = cache.trees.get(key)
 	if (deeper && deeper.depth > depth) {
 		return deeper.files
 	}
@@ -171,7 +183,7 @@ async function buildShallowTree(
 	const ignore =
 		files.length < 1000 && files.join('\0').length < 12_000
 			? await readIgnorePatterns(path, true, files)
-			: await getIgnorePatterns(path, true)
+			: await getIgnorePatterns(path, true, cache)
 	const isIgnored = picomatch(ignore, { dot: true, posix: true })
 	return files.filter((file) => !isIgnored(file))
 }
@@ -180,18 +192,19 @@ async function requestTree(
 	path: string,
 	respectIgnored: boolean,
 	depth: number,
+	cache = defaultCache,
 ): Promise<string[]> {
 	const key = `${path}\0${respectIgnored ? '1' : '0'}`
-	const cached = matchCache.get(key)
+	const cached = cache.trees.get(key)
 	if (cached && cached.depth >= depth) {
 		return cached.files
 	}
 
 	const files =
 		depth === Infinity
-			? buildTree(path, respectIgnored)
-			: buildShallowTree(path, respectIgnored, depth, key)
-	matchCache.set(key, { depth, files })
+			? buildTree(path, respectIgnored, cache)
+			: buildShallowTree(path, respectIgnored, depth, key, cache)
+	cache.trees.set(key, { depth, files })
 	return files
 }
 
@@ -202,8 +215,12 @@ async function requestTree(
  * (internal to tinyglobby; callers receive absolute paths via getMatches).
  * Git's internal `.git` directory is always excluded.
  */
-export async function getTree(path: string, respectIgnored: boolean): Promise<string[]> {
-	return requestTree(path, respectIgnored, Infinity)
+export async function getTree(
+	path: string,
+	respectIgnored: boolean,
+	cache?: MatchCache,
+): Promise<string[]> {
+	return requestTree(path, respectIgnored, Infinity, cache)
 }
 
 // ─── Workspaces ─────────────────────────────────────────────────────
@@ -294,14 +311,19 @@ function hasSettingsOnlyPnpmWorkspace(directory: string): boolean {
  * @param directory - The root directory to search from
  * @param workspaces - `false` to disable, `true` to auto-discover, `string[]`
  *   for a manual list
+ * @param cache - Shared discovery results for this scan
  */
-export function getWorkspaces(directory: string, workspaces: boolean | string[] = true): string[] {
+export function getWorkspaces(
+	directory: string,
+	workspaces: boolean | string[] = true,
+	cache = defaultCache,
+): string[] {
 	// User opts out
 	if (workspaces === false) {
 		return []
 	}
 
-	let locations = workspaceCache.get(directory)
+	let locations = cache.workspaces.get(directory)
 	if (!locations) {
 		let candidates: unknown[] = []
 		if (workspaces !== true) {
@@ -314,7 +336,7 @@ export function getWorkspaces(directory: string, workspaces: boolean | string[] 
 		}
 
 		locations = validateWorkspaces(directory, candidates)
-		workspaceCache.set(directory, locations)
+		cache.workspaces.set(directory, locations)
 	}
 
 	return locations
@@ -323,13 +345,14 @@ export function getWorkspaces(directory: string, workspaces: boolean | string[] 
 // ─── File Matching ──────────────────────────────────────────────────
 
 type MatchOptions = {
+	matchCache?: MatchCache
 	path: string
 	recursive?: boolean
 	respectIgnored?: boolean
 	workspaces?: boolean | string[]
 }
 
-const DEFAULT_MATCH_OPTIONS: Required<Omit<MatchOptions, 'path'>> & { path: string } = {
+const DEFAULT_MATCH_OPTIONS: Required<Omit<MatchOptions, 'matchCache'>> = {
 	path: '.',
 	recursive: false,
 	respectIgnored: true,
@@ -389,7 +412,7 @@ export async function getMatches(
 
 		// ...and if workspaces are enabled, append patterns for the root of each workspace.
 		if (resolved.workspaces !== false) {
-			const workspacePaths = getWorkspaces(resolved.path, resolved.workspaces)
+			const workspacePaths = getWorkspaces(resolved.path, resolved.workspaces, options.matchCache)
 			for (const workspace of workspacePaths) {
 				// Convert absolute workspace path to a root-relative POSIX path for picomatch
 				const relativeWorkspace = relative(resolved.path, workspace).replaceAll('\\', '/')
@@ -402,6 +425,7 @@ export async function getMatches(
 		resolved.path,
 		resolved.respectIgnored,
 		matchDepth(effectivePatterns),
+		options.matchCache,
 	)
 	const isMatch = picomatch(effectivePatterns, { nocase: true })
 	const results: string[] = []
@@ -473,7 +497,11 @@ async function findRepositoriesWithin(options: MatchOptions): Promise<string[]> 
 
 	let candidates: string[]
 	if (resolved.recursive) {
-		const ignore = await getIgnorePatterns(resolved.path, resolved.respectIgnored)
+		const ignore = await getIgnorePatterns(
+			resolved.path,
+			resolved.respectIgnored,
+			options.matchCache ?? defaultCache,
+		)
 		const matches = await glob(`**/${GIT_ENTRY}`, {
 			cwd: resolved.path,
 			dot: true,
@@ -487,7 +515,7 @@ async function findRepositoriesWithin(options: MatchOptions): Promise<string[]> 
 		const directories =
 			resolved.workspaces === false
 				? [resolved.path]
-				: [resolved.path, ...getWorkspaces(resolved.path, resolved.workspaces)]
+				: [resolved.path, ...getWorkspaces(resolved.path, resolved.workspaces, options.matchCache)]
 		candidates = directories.map((directory) => resolve(directory, GIT_ENTRY))
 	}
 
@@ -544,6 +572,20 @@ async function findContainingRepository(path: string): Promise<string | undefine
  * a directory.
  */
 export async function getGitRepositories(options: MatchOptions): Promise<string[]> {
+	// GitConfig and gitStats receive the same phase options. Share both
+	// ancestor checks and the potentially recursive search for nested repos.
+	const cache = options.matchCache?.repositories
+	const pending = cache?.get(options)
+	if (pending) {
+		return pending
+	}
+
+	const repositories = findGitRepositories(options)
+	cache?.set(options, repositories)
+	return repositories
+}
+
+async function findGitRepositories(options: MatchOptions): Promise<string[]> {
 	const [containing, within] = await Promise.all([
 		findContainingRepository(options.path),
 		findRepositoriesWithin(options),
