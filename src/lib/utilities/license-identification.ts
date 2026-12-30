@@ -14,6 +14,7 @@
  * - YAML front matter stripping
  */
 
+import type { LicenseFingerprint } from './license-fingerprint-data'
 import licenseUrls from '../data/license-urls.json' with { type: 'json' }
 import {
 	computeLicenseBigrams,
@@ -67,6 +68,35 @@ const REFERENCE_PREFIX_REGEX =
 	/^(?:(?:this (?:work|software|project) is )?licensed under(?: the)?|see)\s*/v
 const REFERENCE_SUFFIX_REGEX = /\s*for (?:the )?full text$/v
 
+// Preserve the order of distinct templates for ties and keep supplements
+// alongside the full template for URL and title hints.
+function buildLicenseIndex() {
+	const fingerprints = getLicenseFingerprints()
+	const byId = Map.groupBy(fingerprints, (entry) => entry.spdxId)
+	const byHash = new Map<string, LicenseFingerprint>()
+	for (const entry of fingerprints) {
+		const other = byHash.get(entry.hash)
+		if (!other || preferSpdxId(other.spdxId, entry.spdxId) === entry.spdxId) {
+			byHash.set(entry.hash, entry)
+		}
+	}
+
+	const preferred = new Map<string, string>()
+	for (const id of byId.keys()) {
+		const stem = id.replace(SPDX_VARIANT_SUFFIX_REGEX, '')
+		preferred.set(stem, preferSpdxId(preferred.get(stem) ?? id, id))
+	}
+
+	return { byHash, byId, preferred }
+}
+
+let licenseIndex: ReturnType<typeof buildLicenseIndex> | undefined
+
+function getLicenseIndex() {
+	licenseIndex ??= buildLicenseIndex()
+	return licenseIndex
+}
+
 // ─── Public API ─────────────────────────────────────────────────────
 
 /**
@@ -78,16 +108,12 @@ const REFERENCE_SUFFIX_REGEX = /\s*for (?:the )?full text$/v
 export function identifyLicense(text: string): LicenseMatch | undefined {
 	const normalized = normalizeInput(text)
 	const hash = hashLicenseText(normalized)
-	const fingerprints = getLicenseFingerprints()
-	let exactId: string | undefined
-	for (const entry of fingerprints) {
-		if (entry.hash === hash) {
-			exactId = exactId === undefined ? entry.spdxId : preferSpdxId(exactId, entry.spdxId)
-		}
-	}
-
-	if (exactId !== undefined) {
-		return buildMatch(preferCurrentVariant(exactId), 1, 'exact')
+	const { byHash, preferred } = getLicenseIndex()
+	const exact = byHash.get(hash)
+	if (exact) {
+		// A previous revision may only match a deprecated variant.
+		const stem = exact.spdxId.replace(SPDX_VARIANT_SUFFIX_REGEX, '')
+		return buildMatch(preferred.get(stem) ?? exact.spdxId, 1, 'exact')
 	}
 
 	// A URL is sufficient for a short, explicit pointer. It must not override
@@ -102,38 +128,26 @@ export function identifyLicense(text: string): LicenseMatch | undefined {
 	}
 
 	const inputBigrams = computeLicenseBigrams(normalized)
-	// Group identical templates so deprecated aliases do not create a false
-	// ambiguity. Score every distinct template; a 0.98 early exit can miss a
-	// closer license later in the corpus.
-	const candidates = new Map<
-		string,
-		{ confidence: number; spdxId: string; wordSignature: number[] }
-	>()
-	for (const entry of fingerprints) {
-		const existing = candidates.get(entry.hash)
-		if (existing) {
-			existing.spdxId = preferSpdxId(existing.spdxId, entry.spdxId)
+	const inputTotal = normalized.length - 1
+	const candidates: Array<{ confidence: number; spdxId: string; wordSignature: number[] }> = []
+	for (const entry of byHash.values()) {
+		// Even a perfect overlap cannot contain more pairs than the shorter
+		// text. Skip only templates that cannot reach the Dice threshold.
+		const maximum =
+			(2 * Math.min(inputTotal, entry.totalBigrams)) / (inputTotal + entry.totalBigrams)
+		if (maximum < CONFIDENCE_THRESHOLD) {
 			continue
 		}
 
-		candidates.set(entry.hash, {
-			confidence: licenseDiceScore(
-				inputBigrams,
-				normalized.length - 1,
-				entry.bigrams,
-				entry.totalBigrams,
-			),
-			spdxId: entry.spdxId,
-			wordSignature: entry.wordSignature,
-		})
+		const confidence = licenseDiceScore(inputBigrams, inputTotal, entry.bigrams, entry.totalBigrams)
+		if (confidence >= CONFIDENCE_THRESHOLD) {
+			candidates.push({ confidence, spdxId: entry.spdxId, wordSignature: entry.wordSignature })
+		}
 	}
 
-	const inputWords = computeLicenseWordSignature(normalized)
+	const inputWords = candidates.length === 0 ? [] : computeLicenseWordSignature(normalized)
 	const ranked = collapseSpdxIdVariants(
 		candidates
-			.values()
-			.filter((candidate) => candidate.confidence >= CONFIDENCE_THRESHOLD)
-			.toArray()
 			.toSorted((a, b) => b.confidence - a.confidence)
 			.slice(0, 8)
 			.map((candidate) => {
@@ -153,11 +167,7 @@ export function identifyLicense(text: string): LicenseMatch | undefined {
 	// Extended notices, translated text, and GNU supplements may score poorly
 	// against a full template. Prefer their explicit hints over a weak lexical
 	// guess, without treating a referenced license as confirmed.
-	const hint = matchHint(
-		reference?.spdxId ?? identifyByHeader(text),
-		inputBigrams,
-		normalized.length - 1,
-	)
+	const hint = matchHint(reference?.spdxId ?? identifyByHeader(text), inputBigrams, inputTotal)
 	if (hint) {
 		return hint
 	}
@@ -174,12 +184,14 @@ function matchHint(
 	inputBigrams: Map<string, number>,
 	inputTotal: number,
 ): LicenseMatch | undefined {
-	const scores = getLicenseFingerprints()
-		.filter((entry) => entry.spdxId === spdxId)
-		.map((entry) => licenseDiceScore(inputBigrams, inputTotal, entry.bigrams, entry.totalBigrams))
-	return spdxId === undefined || scores.length === 0
-		? undefined
-		: buildMatch(spdxId, Math.max(...scores), 'uncertain')
+	if (spdxId === undefined) {
+		return undefined
+	}
+
+	const scores = getLicenseIndex()
+		.byId.get(spdxId)
+		?.map((entry) => licenseDiceScore(inputBigrams, inputTotal, entry.bigrams, entry.totalBigrams))
+	return scores ? buildMatch(spdxId, Math.max(...scores), 'uncertain') : undefined
 }
 
 /** Accept explicit license pointers, excluding extra conditions and negations. */
@@ -216,7 +228,7 @@ function buildMatch(
 	confidence: number,
 	status: LicenseMatch['status'],
 ): LicenseMatch {
-	const entry = getLicenseFingerprints().find((entry) => entry.spdxId === spdxId)
+	const entry = getLicenseIndex().byId.get(spdxId)?.[0]
 	if (entry === undefined) {
 		throw new Error(`Unknown SPDX license ID "${spdxId}"`)
 	}
@@ -415,23 +427,6 @@ function collapseSpdxIdVariants<T extends { spdxId: string }>(ranked: T[]): T[] 
 	}
 
 	return groups.values().toArray()
-}
-
-/**
- * Swap a deprecated variant ID (`GPL-3.0+`, bare `GPL-3.0`) for the current
- * form of the same license, so an older revision of a license text that only
- * matches the deprecated template still reports a current ID.
- */
-function preferCurrentVariant(spdxId: string): string {
-	const stem = spdxId.replace(SPDX_VARIANT_SUFFIX_REGEX, '')
-	let preferred = spdxId
-	for (const { spdxId: candidate } of getLicenseFingerprints()) {
-		if (candidate.replace(SPDX_VARIANT_SUFFIX_REGEX, '') === stem) {
-			preferred = preferSpdxId(preferred, candidate)
-		}
-	}
-
-	return preferred
 }
 
 /** Lazy index of normalized URL → preferred SPDX ID. */
