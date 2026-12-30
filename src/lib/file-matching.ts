@@ -87,7 +87,14 @@ async function readIgnoreRules(
 			'--directory',
 			'-z',
 		]
-		if (files) {
+		// If Git already has global settings for pathspecs, keep the
+		// unrestricted query to avoid conflicts with --literal-pathspecs.
+		if (
+			files &&
+			process.env.GIT_GLOB_PATHSPECS === undefined &&
+			process.env.GIT_ICASE_PATHSPECS === undefined &&
+			process.env.GIT_NOGLOB_PATHSPECS === undefined
+		) {
 			// Literal paths let git skip unrelated directories, even for names
 			// containing glob characters or starting with a colon or dash.
 			gitArguments.unshift('--literal-pathspecs')
@@ -420,7 +427,9 @@ export function cacheWorkspaceTrees(
 		!workspaces ||
 		workspaces.length === 0 ||
 		(respectIgnored &&
-			(process.env.GIT_DIR !== undefined || process.env.GIT_WORK_TREE !== undefined))
+			(process.env.GIT_DIR !== undefined ||
+				process.env.GIT_WORK_TREE !== undefined ||
+				process.env.GIT_CEILING_DIRECTORIES !== undefined))
 	) {
 		return
 	}

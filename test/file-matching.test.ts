@@ -1,5 +1,5 @@
 import type * as Tinyglobby from 'tinyglobby'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { exec } from 'tinyexec'
@@ -194,6 +194,33 @@ it('keeps workspace selections separate across phases of overlapping scans', asy
 })
 
 describe('workspace patterns', () => {
+	it('respects Git discovery boundaries between a root and a workspace', async () => {
+		const root = await realpath(await mkdtemp(join(tmpdir(), 'metascope-boundary-')))
+		try {
+			const workspace = join(root, 'sub')
+			await git(root, 'init', '-q', '-b', 'main')
+			await mkdir(workspace)
+			await writeFile(join(root, '.gitignore'), '*.log\n')
+			await writeFile(join(workspace, 'kept.txt'), 'keep')
+			await writeFile(join(workspace, 'ignored.log'), 'log')
+			vi.stubEnv('GIT_CEILING_DIRECTORIES', root)
+
+			const result = await getMetadata({
+				offline: true,
+				path: root,
+				sources: ['fileStats'],
+				workspaces: ['sub'],
+			})
+			expect(result.fileStats).toMatchObject([
+				{ data: { totalFileCount: 1, totalSizeBytes: 4 } },
+				{ data: { totalFileCount: 2, totalSizeBytes: 7 } },
+			])
+		} finally {
+			vi.unstubAllEnvs()
+			await rm(root, { force: true, recursive: true })
+		}
+	})
+
 	it('scans a bare repository and paths with literal backslashes independently', async () => {
 		const root = await mkdtemp(join(tmpdir(), 'metascope-bare-'))
 		try {
@@ -326,6 +353,21 @@ describe('shallow file discovery', () => {
 	afterAll(async () => {
 		await rm(project, { force: true, recursive: true })
 	})
+
+	it.each(['GIT_GLOB_PATHSPECS', 'GIT_ICASE_PATHSPECS'])(
+		'honors Git exclusions for shallow queries with %s set',
+		async (setting) => {
+			resetMatchCache()
+			vi.stubEnv(setting, '1')
+			try {
+				expect(await getMatches({ path: project, workspaces: false }, ['*.json'])).toEqual([
+					join(project, 'Package.json'),
+				])
+			} finally {
+				vi.unstubAllEnvs()
+			}
+		},
+	)
 
 	it('prunes ignored directories without compiling a glob for each ignored file', async () => {
 		resetMatchCache()
