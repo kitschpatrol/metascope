@@ -23,10 +23,9 @@ export type FileStats = {
 export type FileStatsData = OneOrMany<SourceRecord<FileStats>> | undefined
 
 export const fileStatsSource = defineSource<'fileStats'>({
-	// eslint-disable-next-line ts/require-await
 	async discover(context) {
 		const { matchCache, path: root, workspaces } = context.options
-		const directories = getWorkspaces(root, workspaces, matchCache)
+		const directories = await getWorkspaces(root, workspaces, matchCache)
 		if (matchCache && directories.length > 0) {
 			context.fileSizes ??= new Map()
 		}
@@ -41,7 +40,7 @@ export const fileStatsSource = defineSource<'fileStats'>({
 		const { matchCache, respectIgnored = true } = context.options
 		const tree = await getTree(input, respectIgnored, matchCache)
 		if (matchCache && input === context.options.path) {
-			cacheWorkspaceTrees(input, tree, respectIgnored, matchCache)
+			await cacheWorkspaceTrees(input, tree, respectIgnored, matchCache)
 		}
 
 		const files: string[] = []

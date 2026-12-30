@@ -33,7 +33,6 @@ export const metascopeSource = defineSource<'metascope'>({
 		return [context.options.path]
 	},
 	key: 'metascope',
-	// eslint-disable-next-line ts/require-await
 	async parse(input, context) {
 		const {
 			absolute,
@@ -44,6 +43,7 @@ export const metascopeSource = defineSource<'metascope'>({
 			templateData,
 			workspaces,
 		} = context.options
+		const directories = await getWorkspaces(basePath, workspaces, context.options.matchCache)
 		return {
 			data: {
 				durationMs: 0, // Injected later!
@@ -59,8 +59,8 @@ export const metascopeSource = defineSource<'metascope'>({
 				remote: context.remote,
 				scannedAt: new Date().toISOString(),
 				version,
-				workspaceDirectories: getWorkspaces(basePath, workspaces, context.options.matchCache).map(
-					(directory) => formatPath(directory, basePath, absolute),
+				workspaceDirectories: directories.map((directory) =>
+					formatPath(directory, basePath, absolute),
 				),
 			},
 			source: input,

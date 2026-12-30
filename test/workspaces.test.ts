@@ -11,12 +11,12 @@ describe('getWorkspaces', () => {
 		resetMatchCache()
 	})
 
-	it('should return empty array when disabled', () => {
-		expect(getWorkspaces(fixturesDirectory, false)).toEqual([])
+	it('should return empty array when disabled', async () => {
+		expect(await getWorkspaces(fixturesDirectory, false)).toEqual([])
 	})
 
-	it('should auto-discover workspaces as absolute paths', () => {
-		const locations = getWorkspaces(fixturesDirectory, true)
+	it('should auto-discover workspaces as absolute paths', async () => {
+		const locations = await getWorkspaces(fixturesDirectory, true)
 		expect(locations).toHaveLength(2)
 		for (const location of locations) {
 			expect(isAbsolute(location)).toBe(true)
@@ -24,46 +24,46 @@ describe('getWorkspaces', () => {
 		}
 	})
 
-	it('should not include the root directory in auto-discovered workspaces', () => {
-		const locations = getWorkspaces(fixturesDirectory, true)
+	it('should not include the root directory in auto-discovered workspaces', async () => {
+		const locations = await getWorkspaces(fixturesDirectory, true)
 		expect(locations).not.toContain(fixturesDirectory)
 	})
 
-	it('should return memoized results on repeated calls', () => {
-		const first = getWorkspaces(fixturesDirectory, true)
-		const second = getWorkspaces(fixturesDirectory, true)
+	it('should return memoized results on repeated calls', async () => {
+		const first = await getWorkspaces(fixturesDirectory, true)
+		const second = await getWorkspaces(fixturesDirectory, true)
 		expect(first).toBe(second)
 	})
 
-	it('should return validated manual list as absolute paths', () => {
-		const locations = getWorkspaces(fixturesDirectory, ['packages/pkg-a', 'packages/pkg-b'])
+	it('should return validated manual list as absolute paths', async () => {
+		const locations = await getWorkspaces(fixturesDirectory, ['packages/pkg-a', 'packages/pkg-b'])
 		expect(locations).toEqual([
 			resolve(fixturesDirectory, 'packages/pkg-a'),
 			resolve(fixturesDirectory, 'packages/pkg-b'),
 		])
 	})
 
-	it('should skip non-existent manual paths', () => {
-		const locations = getWorkspaces(fixturesDirectory, [
+	it('should skip non-existent manual paths', async () => {
+		const locations = await getWorkspaces(fixturesDirectory, [
 			'packages/pkg-a',
 			'packages/does-not-exist',
 		])
 		expect(locations).toEqual([resolve(fixturesDirectory, 'packages/pkg-a')])
 	})
 
-	it('should skip duplicate manual paths', () => {
-		const locations = getWorkspaces(fixturesDirectory, ['packages/pkg-a', 'packages/pkg-a'])
+	it('should skip duplicate manual paths', async () => {
+		const locations = await getWorkspaces(fixturesDirectory, ['packages/pkg-a', 'packages/pkg-a'])
 		expect(locations).toEqual([resolve(fixturesDirectory, 'packages/pkg-a')])
 	})
 
-	it('should skip paths that escape the directory', () => {
-		const locations = getWorkspaces(fixturesDirectory, ['../../package.json'])
+	it('should skip paths that escape the directory', async () => {
+		const locations = await getWorkspaces(fixturesDirectory, ['../../package.json'])
 		expect(locations).toEqual([])
 	})
 
-	it('should skip non-string values', () => {
+	it('should skip non-string values', async () => {
 		// @ts-expect-error - Intentional type error for testing
-		const locations = getWorkspaces(fixturesDirectory, [42, '', 'packages/pkg-a'])
+		const locations = await getWorkspaces(fixturesDirectory, [42, '', 'packages/pkg-a'])
 		expect(locations).toEqual([resolve(fixturesDirectory, 'packages/pkg-a')])
 	})
 })
@@ -75,27 +75,27 @@ describe('getWorkspaces with pnpm-workspace.yaml', () => {
 		resetMatchCache()
 	})
 
-	it('should not treat a settings-only pnpm-workspace.yaml as a monorepo', () => {
-		expect(getWorkspaces(resolve(pnpmFixturesDirectory, 'settings-only'), true)).toEqual([])
+	it('should not treat a settings-only pnpm-workspace.yaml as a monorepo', async () => {
+		expect(await getWorkspaces(resolve(pnpmFixturesDirectory, 'settings-only'), true)).toEqual([])
 	})
 
-	it('should not treat an empty pnpm-workspace.yaml as a monorepo', () => {
-		expect(getWorkspaces(resolve(pnpmFixturesDirectory, 'empty-file'), true)).toEqual([])
+	it('should not treat an empty pnpm-workspace.yaml as a monorepo', async () => {
+		expect(await getWorkspaces(resolve(pnpmFixturesDirectory, 'empty-file'), true)).toEqual([])
 	})
 
-	it('should only discover packages matching declared pnpm globs', () => {
+	it('should only discover packages matching declared pnpm globs', async () => {
 		const directory = resolve(pnpmFixturesDirectory, 'packages')
-		expect(getWorkspaces(directory, true)).toEqual([resolve(directory, 'packages/pkg-a')])
+		expect(await getWorkspaces(directory, true)).toEqual([resolve(directory, 'packages/pkg-a')])
 	})
 
-	it('should use lerna packages alongside a settings-only pnpm-workspace.yaml', () => {
+	it('should use lerna packages alongside a settings-only pnpm-workspace.yaml', async () => {
 		const directory = resolve(pnpmFixturesDirectory, 'lerna')
-		expect(getWorkspaces(directory, true)).toEqual([resolve(directory, 'packages/pkg-a')])
+		expect(await getWorkspaces(directory, true)).toEqual([resolve(directory, 'packages/pkg-a')])
 	})
 
-	it('should still accept manual workspaces in a settings-only pnpm repo', () => {
+	it('should still accept manual workspaces in a settings-only pnpm repo', async () => {
 		const directory = resolve(pnpmFixturesDirectory, 'settings-only')
-		expect(getWorkspaces(directory, ['generated'])).toEqual([resolve(directory, 'generated')])
+		expect(await getWorkspaces(directory, ['generated'])).toEqual([resolve(directory, 'generated')])
 	})
 })
 

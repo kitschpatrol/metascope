@@ -47,15 +47,14 @@ async function getStatistics(
 }
 
 export const codeStatsSource = defineSource<'codeStats'>({
-	// eslint-disable-next-line ts/require-await
 	async discover(context) {
 		return [
 			context.options.path,
-			...getWorkspaces(
+			...(await getWorkspaces(
 				context.options.path,
 				context.options.workspaces,
 				context.options.matchCache,
-			),
+			)),
 		]
 	},
 	key: 'codeStats',
