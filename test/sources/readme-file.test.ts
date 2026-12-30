@@ -3,7 +3,8 @@ import { readdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetMatchCache } from '../../src/lib/file-matching'
-import { parse, readmeFileSource, readmePattern } from '../../src/lib/sources/readme-file'
+import { parse } from '../../src/lib/parsers/readme-file-parser'
+import { readmeFileSource, readmePattern } from '../../src/lib/sources/readme-file'
 
 const fixturesDirectory = resolve('test/fixtures/readme-file')
 

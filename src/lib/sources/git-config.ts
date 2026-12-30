@@ -1,5 +1,4 @@
 import type { GitConfig } from 'pkg-types'
-import { readGitConfig } from 'pkg-types'
 import type { OneOrMany, SourceRecord } from '../source'
 import { getGitConfigs } from '../file-matching'
 import { log } from '../log'
@@ -16,6 +15,7 @@ export const gitConfigSource = defineSource<'gitConfig'>({
 	key: 'gitConfig',
 	async parse(input) {
 		log.debug('Extracting git config metadata...')
+		const { readGitConfig } = await import('pkg-types')
 		const config = await readGitConfig(input)
 		return {
 			data: { ...config },
