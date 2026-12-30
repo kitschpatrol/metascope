@@ -3,7 +3,8 @@ import { readdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetMatchCache } from '../../src/lib/file-matching'
-import { parse, pythonPyprojectTomlSource } from '../../src/lib/sources/python-pyproject-toml'
+import { parse } from '../../src/lib/parsers/python-pyproject-toml-parser'
+import { pythonPyprojectTomlSource } from '../../src/lib/sources/python-pyproject-toml'
 
 const fixturesDirectory = resolve('test/fixtures/python-pyproject-toml')
 
