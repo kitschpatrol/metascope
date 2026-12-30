@@ -5,6 +5,7 @@ import { findWorkspaces } from 'find-workspaces'
 import { existsSync, readFileSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
+import { setImmediate } from 'node:timers/promises'
 import picomatch from 'picomatch'
 import { exec } from 'tinyexec'
 import { escapePath, glob } from 'tinyglobby'
@@ -13,10 +14,12 @@ import { log } from './log'
 
 // ─── Caches ─────────────────────────────────────────────────────────
 
+type FileTree = { depth: number; files: Promise<string[]> }
+
 // The ignore and tree caches hold promises, so concurrent sources share one git
 // call and one filesystem walk
 const ignoreCache = new Map<string, Promise<string[]>>()
-const matchCache = new Map<string, Promise<string[]>>()
+const matchCache = new Map<string, FileTree>()
 const workspaceCache = new Map<string, string[]>()
 
 /**
@@ -51,7 +54,11 @@ const GIT_INTERNALS_IGNORE = '**/.git/**'
  * `respectIgnored` is set (falling back to a default list outside a git
  * repository), or nothing.
  */
-async function readIgnorePatterns(path: string, respectIgnored: boolean): Promise<string[]> {
+async function readIgnorePatterns(
+	path: string,
+	respectIgnored: boolean,
+	files?: string[],
+): Promise<string[]> {
 	if (!respectIgnored) {
 		return []
 	}
@@ -59,14 +66,25 @@ async function readIgnorePatterns(path: string, respectIgnored: boolean): Promis
 	try {
 		// `-z` yields NUL-separated unquoted paths, so names with
 		// non-ASCII or special characters become valid glob patterns
-		const { stdout } = await exec(
-			'git',
-			['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
-			{
-				nodeOptions: { cwd: path, stdio: ['ignore', 'pipe', 'ignore'] },
-				throwOnError: true,
-			},
-		)
+		const gitArguments = [
+			'ls-files',
+			'--others',
+			'--ignored',
+			'--exclude-standard',
+			'--directory',
+			'-z',
+		]
+		if (files) {
+			// Literal paths let git skip unrelated directories, even for names
+			// containing glob characters or starting with a colon or dash.
+			gitArguments.unshift('--literal-pathspecs')
+			gitArguments.push('--', ...files)
+		}
+
+		const { stdout } = await exec('git', gitArguments, {
+			nodeOptions: { cwd: path, stdio: ['ignore', 'pipe', 'ignore'] },
+			throwOnError: true,
+		})
 
 		return stdout
 			.split('\0')
@@ -120,6 +138,64 @@ async function buildTree(path: string, respectIgnored: boolean): Promise<string[
 }
 
 /**
+ * A root manifest or a first-level Xcode file needs at most two directory
+ * levels. Walk those first so git can limit its ignore search to the files we
+ * actually found. Large argument lists fall back to the usual ignore query.
+ */
+async function buildShallowTree(
+	path: string,
+	respectIgnored: boolean,
+	depth: number,
+	key: string,
+): Promise<string[]> {
+	// If another source (notably fileStats) needs a deeper walk in this
+	// phase, share that walk before doing any I/O.
+	await setImmediate()
+	const deeper = matchCache.get(key)
+	if (deeper && deeper.depth > depth) {
+		return deeper.files
+	}
+
+	const files = await glob('**', {
+		cwd: path,
+		deep: depth,
+		dot: true,
+		followSymbolicLinks: false,
+		ignore: [GIT_INTERNALS_IGNORE],
+	})
+	if (!respectIgnored || files.length === 0) {
+		return files
+	}
+
+	// Leave room for quoting on Windows and for the git options.
+	const ignore =
+		files.length < 1000 && files.join('\0').length < 12_000
+			? await readIgnorePatterns(path, true, files)
+			: await getIgnorePatterns(path, true)
+	const isIgnored = picomatch(ignore, { dot: true, posix: true })
+	return files.filter((file) => !isIgnored(file))
+}
+
+async function requestTree(
+	path: string,
+	respectIgnored: boolean,
+	depth: number,
+): Promise<string[]> {
+	const key = `${path}\0${respectIgnored ? '1' : '0'}`
+	const cached = matchCache.get(key)
+	if (cached && cached.depth >= depth) {
+		return cached.files
+	}
+
+	const files =
+		depth === Infinity
+			? buildTree(path, respectIgnored)
+			: buildShallowTree(path, respectIgnored, depth, key)
+	matchCache.set(key, { depth, files })
+	return files
+}
+
+/**
  * Get the full recursive file tree for a directory, memoized by path +
  * respectIgnored. The tree is built on first request, so scans with no
  * file-matching sources never walk the filesystem. Returns relative POSIX paths
@@ -127,15 +203,7 @@ async function buildTree(path: string, respectIgnored: boolean): Promise<string[
  * Git's internal `.git` directory is always excluded.
  */
 export async function getTree(path: string, respectIgnored: boolean): Promise<string[]> {
-	const key = `${path}\0${respectIgnored ? '1' : '0'}`
-	let tree = matchCache.get(key)
-
-	if (!tree) {
-		tree = buildTree(path, respectIgnored)
-		matchCache.set(key, tree)
-	}
-
-	return tree
+	return requestTree(path, respectIgnored, Infinity)
 }
 
 // ─── Workspaces ─────────────────────────────────────────────────────
@@ -268,6 +336,25 @@ const DEFAULT_MATCH_OPTIONS: Required<Omit<MatchOptions, 'path'>> & { path: stri
 	workspaces: true,
 }
 
+// Only bound simple patterns. In particular, negation, ** and
+// character classes can match paths deeper than the visible separators.
+const SHALLOW_PATTERN = /^[\w.*,\{\}\-]+(?:\/[\w.*,\{\}\-]+)?$/v
+
+function matchDepth(patterns: string[]): number {
+	let depth = 0
+	for (const pattern of patterns) {
+		if (pattern.includes('**') || !SHALLOW_PATTERN.test(pattern)) {
+			return Infinity
+		}
+
+		if (pattern.includes('/')) {
+			depth = 1
+		}
+	}
+
+	return depth
+}
+
 /**
  * Find files matching glob patterns in a directory's file tree.
  *
@@ -290,7 +377,6 @@ export async function getMatches(
 	patternsRecursive?: string[],
 ): Promise<string[]> {
 	const resolved = defu(options, DEFAULT_MATCH_OPTIONS)
-	const tree = await getTree(resolved.path, resolved.respectIgnored)
 
 	let effectivePatterns: string[]
 
@@ -312,6 +398,11 @@ export async function getMatches(
 		}
 	}
 
+	const tree = await requestTree(
+		resolved.path,
+		resolved.respectIgnored,
+		matchDepth(effectivePatterns),
+	)
 	const isMatch = picomatch(effectivePatterns, { nocase: true })
 	const results: string[] = []
 
