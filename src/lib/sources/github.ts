@@ -4,7 +4,6 @@ import type { OneOrMany, SourceRecord } from '../source'
 import { log } from '../log'
 import { defineSource } from '../source'
 import { getGitHubRemoteFromConfig } from '../utilities/github'
-import { createGitHubClient } from '../utilities/github-client'
 import { ensureArray } from '../utilities/template-helpers'
 import { gitConfigSource } from './git-config'
 
@@ -620,6 +619,7 @@ export const githubSource = defineSource<'github'>({
 		}
 
 		const githubToken = context.options.credentials?.githubToken
+		const { createGitHubClient } = await import('../utilities/github-client')
 		const octokit = createGitHubClient(githubToken)
 
 		const [graphqlResult, hasPages] = await Promise.all([

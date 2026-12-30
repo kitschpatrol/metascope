@@ -5,7 +5,6 @@ import { resolve } from 'node:path'
 import { z } from 'zod'
 import type { OneOrMany, SourceRecord } from '../source.js'
 import { getMatches } from '../file-matching.js'
-import { parseGemspec } from '../parsers/gemspec-parser'
 import { defineSource } from '../source.js'
 import { nonEmptyString, optionalUrl, stringArray } from '../utilities/schema-primitives.js'
 
@@ -54,6 +53,7 @@ export type GemSpec = z.infer<typeof gemSpecSchema>
 
 /** Parse gemspec content and validate through the Zod schema. */
 export async function parse(content: string): Promise<GemSpec> {
+	const { parseGemspec } = await import('../parsers/gemspec-parser')
 	const raw = await parseGemspec(content)
 	return gemSpecSchema.parse(raw)
 }

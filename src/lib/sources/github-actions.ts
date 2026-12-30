@@ -20,7 +20,6 @@ import { getMatches } from '../file-matching'
 import { log } from '../log'
 import { formatPath } from '../utilities/formatting'
 import { getGitHubRemoteFromConfig } from '../utilities/github'
-import { createGitHubClient } from '../utilities/github-client'
 import { ensureArray } from '../utilities/template-helpers'
 import { gitConfigSource } from './git-config'
 
@@ -221,6 +220,7 @@ export const githubActionsSource: MetadataSource<'githubActions'> = {
 				const ownerRepository = await resolveOwnerRepository(context)
 				if (ownerRepository) {
 					const githubToken = context.options.credentials?.githubToken
+					const { createGitHubClient } = await import('../utilities/github-client')
 					const octokit = createGitHubClient(githubToken)
 
 					// Try to reuse default branch from the github source if it already ran
