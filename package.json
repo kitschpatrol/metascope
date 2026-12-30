@@ -47,6 +47,7 @@
 		"bench": "vitest bench --run --no-file-parallelism",
 		"prebench:baseline": "tsx scripts/copy-grammars.ts",
 		"bench:baseline": "vitest bench --run --no-file-parallelism --mode benchmark-baseline --reporter=json --outputFile=test/benchmarks/baseline.json",
+		"bench:compare": "node scripts/compare-benchmarks.ts",
 		"bench:licenses": "tsx scripts/benchmark-license-matching.ts",
 		"prebuild": "pnpm generate-license-fingerprints",
 		"build": "tsdown",
