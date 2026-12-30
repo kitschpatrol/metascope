@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
 
+## [0.15.0] - 2026-12-29
+
+### Changed
+
+- Use the nearest enclosing Git repository by default for `gitConfig`, `gitStats`, and `github` when scanning a subdirectory locally or via a GitHub `/tree/<ref>/<path>` URL. The `recursive` and `workspaces` options add nested repositories after it.
+- Skip enclosing Git repositories that track no files in the scanned directory, including for `versionJson`, so untracked packages and ignored dependencies don’t inherit unrelated Git metadata.
+
+### Fixed
+
+- Preserve `package.json` metadata when the version is invalid SemVer, keeping versions like `1.0` as written and normalizing the remaining fields so `versionJson` and other templates retain package data.
+- Build CodeMeta README links from the Git repository root so they point to the correct monorepo package, falling back to the local path when the repository-relative path can’t be determined.
+- Strip the `git+` prefix from `package.json` repository URLs when generating GitHub README links in CodeMeta.
+- Remove `web-tree-sitter` imports from the published TypeScript declarations so projects importing Metascope can type-check with `skipLibCheck` disabled without missing `EmscriptenModule` errors.
+
+### Documentation
+
+- Document Git repository discovery for monorepo scans, including how `recursive`, `workspaces`, and `versionJson` behave and how repository-wide `gitStats` differ from package-level `fileStats`.
+- Introduce `unplugin-metascope` in the README for generating metadata and `version.json` during builds with Vite, webpack, Astro, Nuxt, and other build tools.
+
+### Maintenance
+
+- Expand regression tests for invalid package versions, CodeMeta README links, and Git repository discovery across monorepo packages, linked worktrees, nested repositories, and untracked directories.
+- Update the `lognow` runtime dependency to `^0.9.1` and refresh pnpm’s minimum release age exceptions for `lognow` and `@typescript-eslint` packages.
+
 ## [0.14.0] - 2026-12-29
 
 ### Added
@@ -726,3 +750,4 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
 [0.13.10]: https://github.com/kitschpatrol/metascope/compare/v0.13.9...v0.13.10
 [0.13.11]: https://github.com/kitschpatrol/metascope/compare/v0.13.10...v0.13.11
 [0.14.0]: https://github.com/kitschpatrol/metascope/compare/v0.13.11...v0.14.0
+[0.15.0]: https://github.com/kitschpatrol/metascope/compare/v0.14.0...v0.15.0
