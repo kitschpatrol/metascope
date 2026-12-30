@@ -1,7 +1,7 @@
 import path, { dirname, resolve } from 'node:path'
 import picomatch from 'picomatch'
 import type { OneOrMany, SourceRecord } from '../source'
-import { getTree, getWorkspaces } from '../file-matching'
+import { cacheWorkspaceTrees, getTree, getWorkspaces } from '../file-matching'
 import { log } from '../log'
 import { defineSource } from '../source'
 import { sumFileSizes } from '../utilities/file-sizes'
@@ -25,25 +25,25 @@ export type FileStatsData = OneOrMany<SourceRecord<FileStats>> | undefined
 export const fileStatsSource = defineSource<'fileStats'>({
 	// eslint-disable-next-line ts/require-await
 	async discover(context) {
-		return [
-			context.options.path,
-			...getWorkspaces(
-				context.options.path,
-				context.options.workspaces,
-				context.options.matchCache,
-			),
-		]
+		const { matchCache, path: root, workspaces } = context.options
+		const directories = getWorkspaces(root, workspaces, matchCache)
+		if (matchCache && directories.length > 0) {
+			context.fileSizes ??= new Map()
+		}
+
+		return [root, ...directories]
 	},
 	key: 'fileStats',
 	async parse(input, context) {
 		log.debug('Extracting file statistics metadata...')
 
 		// Counts and byte totals don't need getMatches' depth and name sort.
-		const tree = await getTree(
-			input,
-			context.options.respectIgnored ?? true,
-			context.options.matchCache,
-		)
+		const { matchCache, respectIgnored = true } = context.options
+		const tree = await getTree(input, respectIgnored, matchCache)
+		if (matchCache && input === context.options.path) {
+			cacheWorkspaceTrees(input, tree, respectIgnored, matchCache)
+		}
+
 		const files: string[] = []
 		const uniqueDirectories = new Set<string>()
 		for (const entry of tree) {

@@ -118,6 +118,21 @@ describe('file tree laziness', () => {
 		expect(treeWalks).toEqual([undefined])
 	})
 
+	it('should reuse a tree across nested workspaces, counting directories relative to each root', async () => {
+		const result = await getMetadata({
+			offline: true,
+			path: project,
+			sources: ['fileStats'],
+			workspaces: ['Target', 'Target/nested'],
+		})
+		expect(result.fileStats).toMatchObject([
+			{ data: { totalDirectoryCount: 2, totalFileCount: 4 } },
+			{ data: { totalDirectoryCount: 1, totalFileCount: 2 } },
+			{ data: { totalDirectoryCount: 0, totalFileCount: 1 } },
+		])
+		expect(treeWalks).toEqual([undefined])
+	})
+
 	it('should expand a shallow cache when a later caller needs nested files', async () => {
 		expect(await getMatches({ path: project }, ['package.json'])).toHaveLength(1)
 		expect(await getMatches({ path: project, recursive: true }, ['package.json'])).toHaveLength(2)
@@ -179,6 +194,61 @@ it('keeps workspace selections separate across phases of overlapping scans', asy
 })
 
 describe('workspace patterns', () => {
+	it('scans a bare repository and paths with literal backslashes independently', async () => {
+		const root = await mkdtemp(join(tmpdir(), 'metascope-bare-'))
+		try {
+			await git(root, 'init', '-q', '-b', 'main')
+			const workspaces = ['bare']
+			if (process.platform !== 'win32') {
+				workspaces.push('with\\backslash')
+			}
+
+			for (const workspace of workspaces) {
+				const path = join(root, workspace)
+				await mkdir(path)
+				if (workspace === 'bare') {
+					await git(path, 'init', '-q', '--bare')
+				}
+
+				await writeFile(join(path, 'file.txt'), 'abc')
+			}
+
+			treeWalks.length = 0
+			await getMetadata({ offline: true, path: root, sources: ['fileStats'], workspaces })
+			expect(treeWalks).toHaveLength(1 + workspaces.length)
+		} finally {
+			await rm(root, { force: true, recursive: true })
+		}
+	})
+
+	it('uses a nested repository’s own ignore rules for workspaces beneath it', async () => {
+		const root = await mkdtemp(join(tmpdir(), 'metascope-nested-'))
+		try {
+			const repository = join(root, 'nested')
+			const target = join(repository, 'target')
+			await mkdir(target, { recursive: true })
+			await git(root, 'init', '-q', '-b', 'main')
+			await git(repository, 'init', '-q', '-b', 'main')
+			await writeFile(join(repository, '.gitignore'), '*.log\n')
+			await writeFile(join(target, 'one.txt'), 'abc')
+			await writeFile(join(target, 'two.log'), 'skip')
+			treeWalks.length = 0
+			const result = await getMetadata({
+				offline: true,
+				path: root,
+				sources: ['fileStats'],
+				workspaces: ['nested/target'],
+			})
+			expect(result.fileStats).toMatchObject([
+				{ data: { totalFileCount: 2, totalSizeBytes: 7 } },
+				{ data: { totalFileCount: 1, totalSizeBytes: 3 } },
+			])
+			expect(treeWalks).toEqual([undefined, undefined])
+		} finally {
+			await rm(root, { force: true, recursive: true })
+		}
+	})
+
 	it('matches the same nested files as individual patterns across many packages', async () => {
 		const project = await mkdtemp(join(tmpdir(), 'metascope-many-'))
 		try {

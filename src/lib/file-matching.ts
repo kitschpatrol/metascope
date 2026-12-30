@@ -120,15 +120,17 @@ async function readIgnoreRules(
 	}
 }
 
-/**
- * Memoized `readIgnoreRules`, keyed by path + respectIgnored.
- */
+function treeKey(path: string, respectIgnored: boolean): string {
+	return `${path}\0${respectIgnored ? '1' : '0'}`
+}
+
+/** Memoized `readIgnoreRules`, keyed by path + respectIgnored. */
 async function getIgnoreRules(
 	path: string,
 	respectIgnored: boolean,
 	cache: MatchCache,
 ): Promise<IgnoreRules> {
-	const key = `${path}\0${respectIgnored ? '1' : '0'}`
+	const key = treeKey(path, respectIgnored)
 	let ignore = cache.ignores.get(key)
 
 	if (!ignore) {
@@ -231,7 +233,7 @@ function requestTree(
 	depth: number,
 	cache = defaultCache,
 ): FileTree {
-	const key = `${path}\0${respectIgnored ? '1' : '0'}`
+	const key = treeKey(path, respectIgnored)
 	const cached = cache.trees.get(key)
 	if (cached && cached.depth >= depth) {
 		return cached
@@ -378,6 +380,81 @@ export function getWorkspaces(
 	}
 
 	return locations
+}
+
+/**
+ * Submodules, nested repositories and bare repositories have their own Git
+ * context.
+ */
+function crossesRepository(root: string, workspace: string): boolean {
+	let directory = workspace
+	while (directory !== root) {
+		if (existsSync(join(directory, GIT_ENTRY)) || existsSync(join(directory, 'HEAD'))) {
+			return true
+		}
+
+		const parent = dirname(directory)
+		if (parent === directory) {
+			return true
+		}
+
+		directory = parent
+	}
+
+	return false
+}
+
+/**
+ * Share the root walk with file statistics for workspaces in the same working
+ * tree. Keep each path relative to its workspace so a hidden parent doesn't
+ * hide files in the workspace's own totals.
+ */
+export function cacheWorkspaceTrees(
+	root: string,
+	tree: string[],
+	respectIgnored: boolean,
+	cache: MatchCache,
+): void {
+	const workspaces = cache.workspaces.get(root)
+	if (
+		!workspaces ||
+		workspaces.length === 0 ||
+		(respectIgnored &&
+			(process.env.GIT_DIR !== undefined || process.env.GIT_WORK_TREE !== undefined))
+	) {
+		return
+	}
+
+	const subtrees = new Map<string, string[]>()
+	for (const workspace of workspaces) {
+		const prefix = relative(root, workspace).replaceAll(sep, '/')
+		// Tinyglobby handles a literal backslash differently in its working directory.
+		if (!prefix.includes('\\') && (!respectIgnored || !crossesRepository(root, workspace))) {
+			subtrees.set(prefix, [])
+		}
+	}
+
+	if (subtrees.size === 0) {
+		return
+	}
+
+	for (const file of tree) {
+		// A file may belong to several nested workspaces.
+		for (let end = file.lastIndexOf('/'); end > 0; end = file.lastIndexOf('/', end - 1)) {
+			subtrees.get(file.slice(0, end))?.push(file.slice(end + 1))
+		}
+	}
+
+	for (const [prefix, files] of subtrees) {
+		// Ignored or symlinked workspaces can be absent from the root walk.
+		// Let them discover their files independently.
+		if (files.length === 0) {
+			continue
+		}
+
+		const key = treeKey(resolve(root, prefix), respectIgnored)
+		cache.trees.set(key, { depth: Infinity, files: Promise.resolve(files) })
+	}
 }
 
 // ─── File Matching ──────────────────────────────────────────────────
