@@ -12,6 +12,7 @@ const LEADING_V_REGEX = /^v/v
 const SEGMENT_NUMBER_REGEX = /^\D*(\d+)/v
 const AHEAD_BEHIND_REGEX = /^\+(\d+) -(\d+)$/v
 const DETACHED_HEAD_REGEX = /^\((?:HEAD )?detached (?:at|from) (\S+)\)$/v
+const TRAILING_NEWLINE_REGEX = /\r?\n$/v
 const GITLINK_MODE = '160000'
 
 export type GitStatsInfo = {
@@ -267,18 +268,33 @@ async function getHistory(cwd: string): Promise<HistoryInfo> {
 		'--',
 	])
 
-	const commits = splitRecords(output, '\n').map((line) => {
-		const [parents = '', date = '', email = ''] = line.split('\0', 3)
-		return { date, email, parents }
-	})
+	let commitCount = 0
+	let commitDateFirst: string | undefined
+	let commitDateLast: string | undefined
+	const contributors = new Set<string>()
+	for (const line of output.split('\n')) {
+		if (line === '') {
+			continue
+		}
 
-	return {
-		commitCount: commits.length,
-		// Root commits have no parents, and the log lists the earliest one last
-		commitDateFirst: commits.findLast((commit) => commit.parents === '')?.date,
-		commitDateLast: commits[0]?.date,
-		contributorCount: new Set(commits.map((commit) => commit.email)).size,
+		// Only the first record and root commits need a date. Avoid making
+		// a parent list and a date string for every other commit.
+		const parentsEnd = line.indexOf('\0')
+		const dateEnd = line.indexOf('\0', parentsEnd + 1)
+		contributors.add(dateEnd === -1 ? '' : line.slice(dateEnd + 1))
+		if (commitCount === 0 || parentsEnd === 0) {
+			const date = line.split('\0', 2)[1] ?? ''
+			commitDateLast ??= date
+			// The log lists the earliest root last.
+			if (parentsEnd === 0) {
+				commitDateFirst = date
+			}
+		}
+
+		commitCount++
 	}
+
+	return { commitCount, commitDateFirst, commitDateLast, contributorCount: contributors.size }
 }
 
 /**
@@ -469,18 +485,32 @@ function getTagInfo(
 	| 'tagVersionDateLatest'
 	| 'tagVersionLatest'
 > {
-	const latestTag = tags
-		.filter((tag) => tag.name.includes('.'))
-		.toSorted((a, b) => compareTagVersions(a.name, b.name))
-		.at(-1)
-	const versionTags = tags.filter((tag) => VERSION_TAG_REGEX.test(tag.name))
-	const latestVersionTag = versionTags[0]
+	let latestTag: Tag | undefined
+	let latestVersionTag: Tag | undefined
+	let releaseCount = 0
+	for (const tag of tags) {
+		if (!tag.name.includes('.')) {
+			continue
+		}
+
+		if (!latestTag || compareTagVersions(tag.name, latestTag.name) > 0) {
+			latestTag = tag
+		}
+
+		if (!VERSION_TAG_REGEX.test(tag.name)) {
+			continue
+		}
+
+		// References are already in descending creation order.
+		latestVersionTag ??= tag
+		releaseCount++
+	}
 
 	return {
 		tagCount: tags.length,
 		tagDateLatest: latestTag?.date,
 		tagNameLatest: latestTag?.name,
-		tagReleaseCount: versionTags.length > 0 ? versionTags.length : undefined,
+		tagReleaseCount: releaseCount > 0 ? releaseCount : undefined,
 		tagVersionDateLatest: latestVersionTag?.date,
 		tagVersionLatest: latestVersionTag?.name.replace(LEADING_V_REGEX, ''),
 	}
@@ -496,17 +526,22 @@ export const gitStatsSource = defineSource<'gitStats'>({
 
 		// Start every independent git command at once. The remote comparison
 		// waits only on the commands it depends on.
+		const statusPromise = getStatus(input)
+		const trackedPromise = getTrackedFiles(input, context.fileSizes)
 		const historyPromise = getHistory(input)
+		const headPromise = getHeadCommit(input)
 		const referencesPromise = getReferences(input)
 		const remotesPromise = getRemoteNames(input)
 		const remoteStatusPromise = (async (): Promise<Record<string, AheadBehind>> => {
-			const [history, references, remotes] = await Promise.all([
-				historyPromise,
+			const [head, references, remotes] = await Promise.all([
+				headPromise,
 				referencesPromise,
 				remotesPromise,
 			])
-			// An unborn HEAD has nothing to compare
-			return history.commitCount > 0 ? getRemoteStatus(input, remotes, references.remoteRefs) : {}
+			// Check HEAD without waiting for the full history walk.
+			return head.commitHashLast === undefined
+				? {}
+				: getRemoteStatus(input, remotes, references.remoteRefs)
 		})()
 
 		const [
@@ -520,14 +555,14 @@ export const gitStatsSource = defineSource<'gitStats'>({
 			headCommit,
 			tagNameNearest,
 		] = await Promise.all([
-			getStatus(input),
+			statusPromise,
 			historyPromise,
 			referencesPromise,
 			remotesPromise,
 			remoteStatusPromise,
-			getTrackedFiles(input, context.fileSizes),
+			trackedPromise,
 			hasLfsFiles(input),
-			getHeadCommit(input),
+			headPromise,
 			getNearestTag(input),
 		])
 
@@ -542,7 +577,9 @@ export const gitStatsSource = defineSource<'gitStats'>({
 				: undefined
 
 		return {
-			data: {
+			// Dates and names sliced from Git output can keep the entire log,
+			// ref list and status strings alive for the lifetime of the result.
+			data: structuredClone({
 				// Counts the detached HEAD entry that `git branch --all` lists
 				branchCount: references.branchCount + (status.isDetached ? 1 : 0),
 				branchCurrent: status.branchCurrent,
@@ -569,7 +606,7 @@ export const gitStatsSource = defineSource<'gitStats'>({
 				upstreamAhead: status.upstreamAhead,
 				upstreamBehind: status.upstreamBehind,
 				upstreamBranch: status.upstreamBranch,
-			},
+			}),
 			source: input,
 		}
 	},
@@ -593,7 +630,10 @@ async function getVersionBranch(
 
 	const prefix = 'refs/heads/'
 	if (exitCode === 0 && stdout.startsWith(prefix)) {
-		return { branchCurrent: stdout.slice(prefix.length).replace(/\r?\n$/v, ''), isDetached: false }
+		return {
+			branchCurrent: stdout.slice(prefix.length).replace(TRAILING_NEWLINE_REGEX, ''),
+			isDetached: false,
+		}
 	}
 
 	// Preserve status handling for unusual refs and repository errors.
