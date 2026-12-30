@@ -26,7 +26,7 @@ import { codemetaJsonSource } from './sources/codemeta-json'
 import { dependencyUpdatesSource } from './sources/dependency-updates'
 import { fileStatsSource } from './sources/file-stats.js'
 import { gitConfigSource } from './sources/git-config'
-import { gitStatsSource } from './sources/git-stats.js'
+import { gitStatsSource, gitVersionSource } from './sources/git-stats.js'
 import { githubSource } from './sources/github'
 import { githubActionsSource } from './sources/github-actions'
 import { goGoModSource } from './sources/go-go-mod'
@@ -175,10 +175,18 @@ function resolveTemplate(
  */
 function selectSources(
 	requested: SourceName[] | undefined,
-	required: SourceName[] | undefined,
+	template: Template<unknown> | undefined,
 ): readonly MetadataSource[] {
-	const selected = requested ?? required
-	return selected ? sources.filter((source) => selected.includes(source.key)) : sources
+	const selected = requested ?? getTemplateSources(template)
+	if (!selected) {
+		return sources
+	}
+
+	const active = sources.filter((source) => selected.includes(source.key))
+	// Only the built-in version template can use a partial Git record.
+	return requested === undefined && template === templates.versionJson
+		? active.map((source) => (source === gitStatsSource ? gitVersionSource : source))
+		: active
 }
 
 /**
@@ -313,7 +321,7 @@ export async function getMetadata<T>(
 		// Reset match cache to ensure fresh results for each getMetadata call
 		resetMatchCache()
 
-		const activeSources = selectSources(resolvedOptions.sources, getTemplateSources(template))
+		const activeSources = selectSources(resolvedOptions.sources, template)
 
 		// Resolving credentials can run `gh auth token`, so skip it unless a
 		// source will send them. It runs alongside earlier phases, and only phases

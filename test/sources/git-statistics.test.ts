@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { exec } from 'tinyexec'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { resetMatchCache } from '../../src/lib/file-matching'
+import { getMetadata } from '../../src/lib/metadata'
 import { gitStatsSource } from '../../src/lib/sources/git-stats'
 import { firstOf } from '../../src/lib/utilities/template-helpers'
 
@@ -85,6 +86,30 @@ describe('git statistics source', () => {
 
 		afterEach(async () => {
 			await rm(root, { force: true, recursive: true })
+		})
+
+		it('should produce the same version with a partial or complete Git record', async () => {
+			async function compareVersion() {
+				const options = { offline: true, path: root, template: 'versionJson' } as const
+				const full = await getMetadata({ ...options, sources: ['gitStats'] })
+				const version = await getMetadata(options)
+				expect(version).toEqual({ ...full, date: version.date })
+				return version.git
+			}
+
+			const unborn = await compareVersion()
+			expect(unborn.branch).toBe('main')
+			expect(unborn.commit).toBeNull()
+
+			await commit(root)
+			await git(root, 'tag', 'main')
+			const tagged = await compareVersion()
+			expect(tagged.branch).toBe('main')
+			expect(tagged.tag).toBe('main')
+
+			await git(root, 'checkout', '--detach', '-q', 'HEAD')
+			const detached = await compareVersion()
+			expect(detached.branch).toBe('HEAD')
 		})
 
 		it('should report a repository without commits', async () => {
