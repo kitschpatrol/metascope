@@ -2,7 +2,8 @@ import { gunzipSync } from 'node:zlib'
 import fingerprintData from '../data/license-fingerprints.json' with { type: 'json' }
 
 export type LicenseFingerprint = {
-	bigrams: Map<string, number>
+	/** Alternating dictionary indices and counts, in dictionary order. */
+	bigrams: Uint32Array
 	hash: string
 	name: string
 	osiApproved: boolean
@@ -18,19 +19,21 @@ export type FingerprintHeader = {
 	licenses: Array<[spdxId: string, name: string, url: unknown, osiApproved: boolean]>
 }
 
-let fingerprints: LicenseFingerprint[] | undefined
+type LicenseCorpus = {
+	dictionary: Map<string, number>
+	entries: LicenseFingerprint[]
+}
+
+let fingerprints: LicenseCorpus | undefined
 
 /** Decode the bundled reference fingerprints once, when first needed. */
-export function getLicenseFingerprints(): LicenseFingerprint[] {
+export function getLicenseFingerprints(): LicenseCorpus {
 	fingerprints ??= decodeLicenseFingerprints(fingerprintData)
 	return fingerprints
 }
 
 /** Decode the versioned build artifact; exported for generator verification. */
-export function decodeLicenseFingerprints(data: {
-	data: string
-	version: number
-}): LicenseFingerprint[] {
+export function decodeLicenseFingerprints(data: { data: string; version: number }): LicenseCorpus {
 	if (data.version !== 1) {
 		throw new Error(`Unsupported license fingerprint version: ${data.version}`)
 	}
@@ -59,21 +62,21 @@ export function decodeLicenseFingerprints(data: {
 		throw new Error('Invalid license fingerprint integer')
 	}
 
-	const result = header.licenses.map(([spdxId, name, url, osiApproved]) => {
+	const entries = header.licenses.map(([spdxId, name, url, osiApproved]) => {
 		const hash = buffer.toString('hex', offset, offset + 32)
 		offset += 32
 		const totalBigrams = readInteger()
 		const count = readInteger()
-		const bigrams = new Map<string, number>()
+		const bigrams = new Uint32Array(count * 2)
 		let dictionaryIndex = 0
 		for (let index = 0; index < count; index++) {
 			dictionaryIndex += readInteger()
-			const pair = header.dictionary[dictionaryIndex]
-			if (pair === undefined) {
+			if (dictionaryIndex >= header.dictionary.length) {
 				throw new Error('Invalid license fingerprint dictionary index')
 			}
 
-			bigrams.set(pair, readInteger())
+			bigrams[index * 2] = dictionaryIndex
+			bigrams[index * 2 + 1] = readInteger()
 		}
 
 		const wordCount = readInteger()
@@ -98,5 +101,8 @@ export function decodeLicenseFingerprints(data: {
 		throw new Error('Invalid license fingerprint data length')
 	}
 
-	return result
+	return {
+		dictionary: new Map(header.dictionary.map((pair, index) => [pair, index])),
+		entries,
+	}
 }

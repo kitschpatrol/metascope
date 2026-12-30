@@ -22,7 +22,7 @@ The CodeMeta template uses a license-file candidate only when `data.type` is `sp
 
 ## Compact representation
 
-Each reference retains metadata, a SHA-256 hash of normalized text, lossless character-bigram counts, and the 64 lowest hashes of five-word sequences. A shared bigram dictionary and variable-length integers compress the counts. The versioned binary payload is gzipped and stored as base64 in `src/lib/data/license-fingerprints.json`, then decoded lazily once per process.
+Each reference retains metadata, a SHA-256 hash of normalized text, lossless character-bigram counts, and the 64 lowest hashes of five-word sequences. A shared bigram dictionary and variable-length integers compress the counts. The versioned binary payload is gzipped and stored as base64 in `src/lib/data/license-fingerprints.json`, then decoded lazily once per process. The matcher keeps each reference as an array of dictionary indices and counts. It counts input pairs once in a table shared by all comparisons for that input.
 
 Exact hashes are checked first. Fuzzy matching scores every distinct template that can reach the 0.75 Dice threshold. The intersection cannot exceed the number of bigrams in the shorter text, so the matcher can rule out some templates from their lengths alone. It ranks the best eight candidates using both character and word-sequence overlap.
 
