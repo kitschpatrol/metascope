@@ -101,9 +101,10 @@ export async function run(): Promise<void> {
 
 						return true
 					})
-					.option('no-ignore', {
-						default: !DEFAULT_GET_METADATA_OPTIONS.respectIgnored,
-						description: 'Include files ignored by .gitignore in the file tree',
+					.option('ignore', {
+						default: DEFAULT_GET_METADATA_OPTIONS.respectIgnored,
+						description:
+							'Leave files ignored by `.gitignore` out of the file tree. Use `--no-ignore` to include them.',
 						type: 'boolean',
 					})
 					.option('recursive', {
@@ -197,7 +198,7 @@ export async function run(): Promise<void> {
 						offline: argv.offline,
 						path: argv.path,
 						recursive: argv.recursive,
-						respectIgnored: !argv.noIgnore,
+						respectIgnored: argv.ignore,
 						sources: argv.sources as SourceName[] | undefined,
 						templateData,
 						workspaces: argv.workspaces as boolean | string[] | undefined,

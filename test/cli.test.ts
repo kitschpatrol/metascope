@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { exec } from 'tinyexec'
@@ -29,8 +29,11 @@ async function runCommand(...commandArguments: string[]): Promise<unknown> {
 beforeEach(async () => {
 	project = await realpath(await mkdtemp(join(tmpdir(), 'metascope-cli-')))
 	await exec('git', ['init', '-q'], { nodeOptions: { cwd: project }, throwOnError: true })
+	await mkdir(join(project, 'generated'))
 	await Promise.all([
+		writeFile(join(project, '.gitignore'), 'generated/\n'),
 		writeFile(join(project, 'package.json'), '{ "name": "demo", "version": "1.0.0" }'),
+		writeFile(join(project, 'generated', 'output.txt'), ''),
 		writeFile(join(project, 'my-template.ts'), template),
 	])
 })
@@ -42,6 +45,15 @@ afterEach(async () => {
 })
 
 describe('command', () => {
+	it.each([
+		{ expected: 2, flags: [] },
+		{ expected: 2, flags: ['--ignore'] },
+		{ expected: 3, flags: ['--no-ignore'] },
+	])('should count $expected files with flags $flags', async ({ expected, flags }) => {
+		const result = await runCommand(project, '--offline', ...flags, '--sources', 'file-stats')
+		expect(result).toMatchObject({ fileStats: { data: { totalFileCount: expected } } })
+	})
+
 	it.each(['./my-template.ts', 'my-template.ts'])(
 		'should load %s from the working directory',
 		async (path) => {
