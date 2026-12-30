@@ -64,6 +64,7 @@ const MAX_SHALLOW_DIRECTORIES = 32
 const MAX_DIRECTORY_ENTRIES = 2048
 const MAX_CHILD_FILES = 64
 const LITERAL_PATH = /^[\w@.\/ \-]+$/v
+const isDefaultIgnored = picomatch(DEFAULT_IGNORE, { dot: true, posix: true })
 const isTreeFile = picomatch('**', { dot: true, ignore: GIT_INTERNALS_IGNORE, posix: true })
 
 /**
@@ -179,6 +180,12 @@ async function walkTree(path: string, ignore: IgnoreRules, depth?: number): Prom
  * searching unrelated source trees. The iterator closes on early return.
  */
 async function readChildPaths(path: string, prefix: string): Promise<string[]> {
+	// Ask Git about common output directories before opening them. These
+	// names are only hints here. Git can still leave the directory visible.
+	if (isDefaultIgnored(prefix)) {
+		return [prefix]
+	}
+
 	const files: string[] = []
 	try {
 		const directory = await opendir(join(path, prefix), { bufferSize: MAX_CHILD_FILES })
