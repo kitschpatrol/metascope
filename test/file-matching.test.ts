@@ -17,6 +17,7 @@ import { firstOf } from '../src/lib/utilities/template-helpers'
 
 // Record directory depth limits without changing the results of the walks.
 const treeWalks = vi.hoisted(() => [] as Array<number | undefined>)
+const treeIgnores = vi.hoisted(() => vi.fn())
 const repositoryWalks = vi.hoisted(() => vi.fn())
 vi.mock('tinyglobby', async (importOriginal) => {
 	const actual = await importOriginal<typeof Tinyglobby>()
@@ -25,6 +26,7 @@ vi.mock('tinyglobby', async (importOriginal) => {
 		async glob(patterns: string | string[], options?: Tinyglobby.GlobOptions) {
 			if (patterns === '**') {
 				treeWalks.push(options?.deep)
+				treeIgnores(options?.ignore)
 			} else if (patterns === '**/.git') {
 				repositoryWalks()
 			}
@@ -232,6 +234,19 @@ describe('shallow file discovery', () => {
 
 	afterAll(async () => {
 		await rm(project, { force: true, recursive: true })
+	})
+
+	it('prunes ignored directories without compiling a glob for each ignored file', async () => {
+		resetMatchCache()
+		treeIgnores.mockClear()
+		const tree = await getTree(project, true)
+		expect(tree).toContain('Package.json')
+		expect(tree).toContain('Target/Info.plist')
+		expect(tree).not.toContain('-ignored.json')
+		expect(tree).not.toContain('Target/Test-Info.plist')
+		expect(tree).not.toContain('vendor/README.md')
+		expect(treeIgnores).toHaveBeenCalledWith(expect.arrayContaining(['vendor/**']))
+		expect(treeIgnores).not.toHaveBeenCalledWith(expect.arrayContaining(['-ignored.json']))
 	})
 
 	it.each([true, false])(

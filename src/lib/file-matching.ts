@@ -15,10 +15,11 @@ import { log } from './log'
 // ─── Caches ─────────────────────────────────────────────────────────
 
 type FileTree = { depth: number; files: Promise<string[]> }
+type IgnoreRules = { files: Set<string>; patterns: string[] }
 
 /** One extraction's shared discovery results, including work still in flight. */
 export class MatchCache {
-	readonly ignores = new Map<string, Promise<string[]>>()
+	readonly ignores = new Map<string, Promise<IgnoreRules>>()
 	readonly repositories = new WeakMap<MatchOptions, Promise<string[]>>()
 	readonly trees = new Map<string, FileTree>()
 	readonly workspaces = new Map<string, string[]>()
@@ -51,19 +52,21 @@ const DEFAULT_IGNORE = [
 // is project metadata. Git-backed sources locate repositories via
 // `getGitConfigs` and `getGitRepositories` instead of the tree.
 const GIT_INTERNALS_IGNORE = '**/.git/**'
+const LITERAL_PATH = /^[\w@.\/ \-]+$/v
 
 /**
- * Glob patterns for paths excluded from the file tree: git-ignored paths when
+ * Rules for paths excluded from the file tree: git-ignored paths when
  * `respectIgnored` is set (falling back to a default list outside a git
  * repository), or nothing.
  */
-async function readIgnorePatterns(
+async function readIgnoreRules(
 	path: string,
 	respectIgnored: boolean,
 	files?: string[],
-): Promise<string[]> {
+): Promise<IgnoreRules> {
+	const ignoredFiles = new Set<string>()
 	if (!respectIgnored) {
-		return []
+		return { files: ignoredFiles, patterns: [] }
 	}
 
 	try {
@@ -89,34 +92,40 @@ async function readIgnorePatterns(
 			throwOnError: true,
 		})
 
-		return stdout
-			.split('\0')
-			.filter(Boolean)
-			.map((p) => {
-				const escaped = escapePath(p)
-				// Directory paths from git (trailing /) must become glob patterns
-				// so tinyglobby skips them during traversal instead of walking into them
-				return escaped.endsWith('/') ? `${escaped}**` : escaped
-			})
+		const patterns: string[] = []
+		for (const entry of stdout.split('\0')) {
+			if (entry.endsWith('/')) {
+				// Prune entire ignored directories during traversal.
+				patterns.push(`${escapePath(entry)}**`)
+			} else if (LITERAL_PATH.test(entry)) {
+				// Git already expanded the ignore rules. Avoid compiling one
+				// matcher per file and testing every other path against it.
+				ignoredFiles.add(entry)
+			} else if (entry !== '') {
+				patterns.push(escapePath(entry))
+			}
+		}
+
+		return { files: ignoredFiles, patterns }
 	} catch {
 		// Fallback to default ignore list if the command fails (e.g., not a git repository)
-		return [...DEFAULT_IGNORE]
+		return { files: new Set(), patterns: DEFAULT_IGNORE }
 	}
 }
 
 /**
- * Memoized `readIgnorePatterns`, keyed by path + respectIgnored.
+ * Memoized `readIgnoreRules`, keyed by path + respectIgnored.
  */
-async function getIgnorePatterns(
+async function getIgnoreRules(
 	path: string,
 	respectIgnored: boolean,
 	cache: MatchCache,
-): Promise<string[]> {
+): Promise<IgnoreRules> {
 	const key = `${path}\0${respectIgnored ? '1' : '0'}`
 	let ignore = cache.ignores.get(key)
 
 	if (!ignore) {
-		ignore = readIgnorePatterns(path, respectIgnored)
+		ignore = readIgnoreRules(path, respectIgnored)
 		cache.ignores.set(key, ignore)
 	}
 
@@ -133,17 +142,18 @@ async function buildTree(
 	cache: MatchCache,
 ): Promise<string[]> {
 	log.debug(`Building file tree (respectIgnored: ${respectIgnored})...`)
-	const ignore = await getIgnorePatterns(path, respectIgnored, cache)
+	const ignore = await getIgnoreRules(path, respectIgnored, cache)
 
 	// Never traverse into symlinked directories: pnpm layouts contain
 	// symlink cycles (e.g. monorepo test fixtures linking back to the
 	// repo root), which multiply the tree without bound
-	const tree = await glob('**', {
+	const files = await glob('**', {
 		cwd: path,
 		dot: true,
 		followSymbolicLinks: false,
-		ignore: [...ignore, GIT_INTERNALS_IGNORE],
+		ignore: [...ignore.patterns, GIT_INTERNALS_IGNORE],
 	})
+	const tree = ignore.files.size === 0 ? files : files.filter((file) => !ignore.files.has(file))
 	log.debug(`File tree contains ${tree.length} entries`)
 	return tree
 }
@@ -182,10 +192,10 @@ async function buildShallowTree(
 	// Leave room for quoting on Windows and for the git options.
 	const ignore =
 		files.length < 1000 && files.join('\0').length < 12_000
-			? await readIgnorePatterns(path, true, files)
-			: await getIgnorePatterns(path, true, cache)
-	const isIgnored = picomatch(ignore, { dot: true, posix: true })
-	return files.filter((file) => !isIgnored(file))
+			? await readIgnoreRules(path, true, files)
+			: await getIgnoreRules(path, true, cache)
+	const isIgnored = picomatch(ignore.patterns, { dot: true, posix: true })
+	return files.filter((file) => !ignore.files.has(file) && !isIgnored(file))
 }
 
 async function requestTree(
@@ -378,8 +388,6 @@ function matchDepth(patterns: string[]): number {
 	return depth
 }
 
-const LITERAL_WORKSPACE = /^[\w@.\/ \-]+$/v
-
 /**
  * Let picomatch compile a group of workspace roots into one alternative instead
  * of testing every file against each workspace separately. Leave glob syntax
@@ -399,9 +407,7 @@ function workspacePrefixes(paths: string[], tree: string[]): string[] {
 		// Leave ample room for the file pattern under picomatch's 64 KiB limit.
 		if (
 			group.length > 1 &&
-			group.every(
-				(path) => path.length <= 512 && LITERAL_WORKSPACE.test(path) && !path.includes('..'),
-			)
+			group.every((path) => path.length <= 512 && LITERAL_PATH.test(path) && !path.includes('..'))
 		) {
 			prefixes.push(`{${group.join(',')}}`)
 		} else {
@@ -524,7 +530,7 @@ async function findRepositoriesWithin(options: MatchOptions): Promise<string[]> 
 
 	let candidates: string[]
 	if (resolved.recursive) {
-		const ignore = await getIgnorePatterns(
+		const ignore = await getIgnoreRules(
 			resolved.path,
 			resolved.respectIgnored,
 			options.matchCache ?? defaultCache,
@@ -534,10 +540,12 @@ async function findRepositoriesWithin(options: MatchOptions): Promise<string[]> 
 			dot: true,
 			expandDirectories: false,
 			followSymbolicLinks: false,
-			ignore: [...ignore, GIT_SUBDIRECTORIES_IGNORE],
+			ignore: [...ignore.patterns, GIT_SUBDIRECTORIES_IGNORE],
 			onlyFiles: false,
 		})
-		candidates = matches.map((match) => resolve(resolved.path, match))
+		candidates = matches
+			.filter((match) => !ignore.files.has(match))
+			.map((match) => resolve(resolved.path, match))
 	} else {
 		const directories =
 			resolved.workspaces === false
