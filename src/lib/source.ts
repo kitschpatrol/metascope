@@ -1,5 +1,6 @@
 import type { GetMetadataBaseOptions, MetadataContext, SourceName } from './metadata-types'
 import type { RemoteRepositoryInfo } from './remote-repository'
+import type { FileSizeCache } from './utilities/file-sizes'
 import { log } from './log'
 import { formatPath } from './utilities/formatting'
 
@@ -13,6 +14,8 @@ export type SourceContext = {
 	 * produced data).
 	 */
 	completedSources?: ReadonlySet<SourceName>
+	/** Working tree size reads shared by fileStats and gitStats in this phase. */
+	fileSizes?: FileSizeCache
 	/** Accumulated results from earlier phases. Empty for phase 1 sources. */
 	metadata?: Partial<MetadataContext>
 	/**

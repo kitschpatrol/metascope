@@ -374,6 +374,10 @@ export async function getMetadata<T>(
 			log.debug(`Phase ${phase}: Running ${phaseSources.length} sources...`)
 			const sourceContext: SourceContext = {
 				completedSources,
+				fileSizes:
+					phaseSources.includes(fileStatsSource) && phaseSources.includes(gitStatsSource)
+						? new Map()
+						: undefined,
 				metadata: { ...context },
 				options: {
 					...resolvedOptions,
