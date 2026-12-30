@@ -13,7 +13,6 @@
 import type { Octokit } from '@octokit/core'
 import { readFile } from 'node:fs/promises'
 import { basename, relative } from 'node:path'
-import { parse as parseYaml } from 'yaml'
 import { z } from 'zod'
 import type { MetadataSource, OneOrMany, SourceContext, SourceRecord } from '../source'
 import { getMatches } from '../file-matching'
@@ -180,6 +179,7 @@ export const githubActionsSource: MetadataSource<'githubActions'> = {
 		}
 
 		// Step 2: Parse each YAML file locally
+		const { parse: parseYaml } = await import('yaml')
 		const records: Array<SourceRecord<GitHubAction> & { rawPath: string }> = []
 		for (const input of inputs) {
 			try {

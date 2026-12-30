@@ -2,10 +2,8 @@ import { readdir, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetMatchCache } from '../../src/lib/file-matching'
-import {
-	openframeworksInstallXmlSource,
-	parse,
-} from '../../src/lib/sources/openframeworks-install-xml'
+import { parse } from '../../src/lib/parsers/openframeworks-install-xml-parser'
+import { openframeworksInstallXmlSource } from '../../src/lib/sources/openframeworks-install-xml'
 
 const fixturesDirectory = resolve('test/fixtures/openframeworks-install-xml')
 
