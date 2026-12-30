@@ -15,15 +15,15 @@ import { getMetadata } from '../src/lib/metadata'
 import { fileStatsSource } from '../src/lib/sources/file-stats'
 import { firstOf } from '../src/lib/utilities/template-helpers'
 
-// Count full file tree walks without changing their results
-const treeWalks = vi.hoisted(() => ({ count: 0 }))
+// Record directory depth limits without changing the results of the walks.
+const treeWalks = vi.hoisted(() => [] as Array<number | undefined>)
 vi.mock('tinyglobby', async (importOriginal) => {
 	const actual = await importOriginal<typeof Tinyglobby>()
 	return {
 		...actual,
 		async glob(patterns: string | string[], options?: Tinyglobby.GlobOptions) {
 			if (patterns === '**') {
-				treeWalks.count++
+				treeWalks.push(options?.deep)
 			}
 
 			return actual.glob(patterns, options)
@@ -45,6 +45,9 @@ describe('file tree laziness', () => {
 		await git(project, 'init', '-q', '-b', 'main')
 		await writeFile(join(project, 'package.json'), '{ "name": "lazy" }\n')
 		await writeFile(join(project, 'readme.md'), '# Lazy\n')
+		await mkdir(join(project, 'Target', 'nested'), { recursive: true })
+		await writeFile(join(project, 'Target', 'Info.plist'), '')
+		await writeFile(join(project, 'Target', 'nested', 'package.json'), '{}')
 	})
 
 	afterAll(async () => {
@@ -53,18 +56,18 @@ describe('file tree laziness', () => {
 
 	beforeEach(() => {
 		resetMatchCache()
-		treeWalks.count = 0
+		treeWalks.length = 0
 	})
 
 	it('should share one walk between concurrent callers', async () => {
 		const [first, second] = await Promise.all([getTree(project, true), getTree(project, true)])
 		expect(first).toEqual(second)
-		expect(treeWalks.count).toBe(1)
+		expect(treeWalks).toEqual([undefined])
 	})
 
 	it('should not walk the file tree when no selected source matches files', async () => {
 		await getMetadata({ offline: true, path: project, sources: ['gitStats', 'codeStats'] })
-		expect(treeWalks.count).toBe(0)
+		expect(treeWalks).toEqual([])
 	})
 
 	it('should walk the file tree once for several file-matching sources', async () => {
@@ -74,8 +77,79 @@ describe('file tree laziness', () => {
 			sources: ['licenseFile', 'nodePackageJson', 'readmeFile'],
 		})
 		expect(firstOf(result.nodePackageJson)?.data.name).toBe('lazy')
-		expect(treeWalks.count).toBe(1)
+		expect(treeWalks).toEqual([0])
 	})
+
+	it('should use the deepest walk that concurrent sources need', async () => {
+		const options = { path: project }
+		const [manifest, plist] = await Promise.all([
+			getMatches(options, ['package.json']),
+			getMatches(options, ['*/Info.plist']),
+		])
+		expect(manifest).toEqual([join(project, 'package.json')])
+		expect(plist).toEqual([join(project, 'Target', 'Info.plist')])
+		expect(treeWalks).toEqual([1])
+	})
+
+	it('should share the recursive walk when file statistics need the whole tree', async () => {
+		const result = await getMetadata({
+			offline: true,
+			path: project,
+			sources: ['nodePackageJson', 'xcodeInfoPlist', 'fileStats'],
+		})
+		expect(firstOf(result.fileStats)?.data.totalFileCount).toBe(4)
+		expect(treeWalks).toEqual([undefined])
+	})
+
+	it('should expand a shallow cache when a later caller needs nested files', async () => {
+		expect(await getMatches({ path: project }, ['package.json'])).toHaveLength(1)
+		expect(await getMatches({ path: project, recursive: true }, ['package.json'])).toHaveLength(2)
+		expect(await getMatches({ path: project }, ['**/package.json'])).toHaveLength(2)
+		expect(treeWalks).toEqual([0, undefined])
+	})
+})
+
+describe('shallow file discovery', () => {
+	let project: string
+	beforeAll(async () => {
+		project = await mkdtemp(join(tmpdir(), 'metascope-shallow-'))
+		await git(project, 'init', '-q', '-b', 'main')
+		await writeFile(join(project, '.gitignore'), '*.json\nvendor/\n*.plist\n')
+		await mkdir(join(project, 'vendor'))
+		await mkdir(join(project, 'Target'))
+		for (const file of [
+			'-ignored.json',
+			'ignored[1].json',
+			'Package.json',
+			'README.MD',
+			'vendor/README.md',
+			'Target/Info.plist',
+			'Target/Test-Info.plist',
+		]) {
+			await writeFile(join(project, file), '')
+		}
+
+		await git(project, 'add', '-f', 'Package.json', 'Target/Info.plist')
+	})
+
+	afterAll(async () => {
+		await rm(project, { force: true, recursive: true })
+	})
+
+	it.each([true, false])(
+		'should agree with a full walk with respectIgnored=%s',
+		async (respectIgnored) => {
+			const options = { path: project, respectIgnored, workspaces: false }
+			const patterns = ['*.json', 'README.*', '*/README.*', '*/*.plist', '.gitignore']
+			resetMatchCache()
+			const shallow = await getMatches(options, patterns)
+			expect(shallow).toContain(join(project, 'Package.json'))
+			expect(shallow).toContain(join(project, 'Target', 'Info.plist'))
+			expect(shallow).toHaveLength(respectIgnored ? 4 : 8)
+			await getTree(project, respectIgnored)
+			expect(await getMatches(options, patterns)).toEqual(shallow)
+		},
+	)
 })
 
 describe('getTree', () => {

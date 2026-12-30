@@ -84,6 +84,7 @@ export default cspellConfig({
 		'ofxscenemanager',
 		'ofxspeechsynthesizer',
 		'parklines',
+		'pathspecs',
 		'peddicord',
 		'pitrich',
 		'prebench',
