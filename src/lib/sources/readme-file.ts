@@ -54,10 +54,32 @@ function extractText(nodes: Nodes[] | PhrasingContent[]): string {
  */
 const markdownParser = unified().use(remarkParse)
 
+// ATX headings end at a line break. Require it to be inside the prefix so
+// even a very long heading cannot be truncated.
+const H1_LINE = /(?:^|[\r\n]) {0,3}#[\t ][^\r\n]*(?=[\r\n])/v
+
 /**
  * Extract the text content of the first H1 heading from markdown.
  */
 function extractFirstH1(markdown: string): string | undefined {
+	// Most READMEs start with a title. Let remark check the block context
+	// and parse inline markup without building an AST for the rest of the
+	// document. Links or images may depend on definitions anywhere in it.
+	const line = H1_LINE.exec(markdown.slice(0, 4096))
+	if (line) {
+		const prefix = markdown.slice(0, line.index + line[0].length)
+		if (!prefix.includes('[')) {
+			const title = parseFirstH1(prefix)
+			if (title !== undefined) {
+				return title
+			}
+		}
+	}
+
+	return parseFirstH1(markdown)
+}
+
+function parseFirstH1(markdown: string): string | undefined {
 	const tree = markdownParser.parse(markdown)
 
 	for (const node of tree.children) {

@@ -46,6 +46,23 @@ describe('readmeFile source', () => {
 })
 
 describe('parse', () => {
+	it.each([
+		['<!-- title -->\r\n\r\n# *Heading* with `code` ###\r\n\r\nBody', 'Heading with code'],
+		['First\n=====\n\n# Second\nMore text', 'First'],
+		['# [My project][home]\n\n[home]: https://example.org', 'My project'],
+		['```sh\n# Comment\n```\n# Title\n', 'Title'],
+		['<!--\n# Hidden\n-->\n# Visible\n', 'Visible'],
+		['# ###\n\n# Nonempty\n', 'Nonempty'],
+		['# Plain\r## Details\r', 'Plain'],
+	])('should preserve Markdown context for %s', (markdown, name) => {
+		expect(parse(markdown)?.name).toBe(name)
+	})
+
+	it('should keep the full text of a heading that extends past the prefix', () => {
+		const title = 'Long title '.repeat(500).trim()
+		expect(parse(`# ${title}\n\nBody`)?.name).toBe(title)
+	})
+
 	it('should extract an H1 heading', () => {
 		const content = readFileSync(
 			resolve(fixturesDirectory, 'modallmedia-hyperspeed-sdk/README.md'),
