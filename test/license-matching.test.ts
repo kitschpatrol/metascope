@@ -52,9 +52,26 @@ describe('license mutation regression corpus', () => {
 	})
 
 	it('retains a GNU header as an uncertain candidate when the body cannot be matched', () => {
-		expect(
-			identifyLicense('GNU LESSER GENERAL PUBLIC LICENSE version 3\nCustom terms follow.'),
-		).toMatchObject({ spdxId: 'LGPL-3.0-only', status: 'uncertain' })
+		const hint = identifyLicense(
+			'GNU LESSER GENERAL PUBLIC LICENSE version 3\nCustom terms follow.',
+		)
+		expect(hint).toMatchObject({ spdxId: 'LGPL-3.0-only', status: 'uncertain' })
+		expect(hint?.confidence).toBeGreaterThan(0)
+		expect(hint?.confidence).toBeLessThan(0.75)
+	})
+
+	it('includes a candidate exactly at the Dice threshold', () => {
+		const text = licenses.ISC!.licenseText.trimEnd()
+		// Keep every reference pair and add two more for every three in the
+		// reference, giving an intersection of 3 and a total of 8 per group.
+		const extra = (2 * (normalizeLicenseText(text).length - 1)) / 3
+		const input = text + '✓'.repeat(extra)
+		expect(identifyLicense(input)).toMatchObject({
+			confidence: 0.75,
+			spdxId: 'ISC',
+			status: 'uncertain',
+		})
+		expect(identifyLicense(`${input}✓`)).toBeUndefined()
 	})
 
 	it.each([
