@@ -15,7 +15,7 @@ export type SourceContext = {
 	 * produced data).
 	 */
 	completedSources?: ReadonlySet<SourceName>
-	/** Working tree size reads shared by fileStats and gitStats in this phase. */
+	/** Working tree size reads shared across sources and workspaces in this phase. */
 	fileSizes?: FileSizeCache
 	/** Accumulated results from earlier phases. Empty for phase 1 sources. */
 	metadata?: Partial<MetadataContext>

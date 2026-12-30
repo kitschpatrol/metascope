@@ -1,5 +1,5 @@
 import type * as FileSystem from 'node:fs/promises'
-import { mkdtemp, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { exec } from 'tinyexec'
@@ -42,6 +42,29 @@ it('shares size reads across sources while preserving their distinct file lists 
 		expect(firstOf(second.fileStats)?.data.totalSizeBytes).toBe(3)
 		expect(firstOf(second.gitStats)?.data.trackedSizeBytes).toBe(7)
 		expect(reads()).toBe(2)
+	} finally {
+		await rm(path, { force: true, recursive: true })
+	}
+})
+
+it('reads each workspace file size once even without Git statistics', async () => {
+	const path = await realpath(await mkdtemp(join(tmpdir(), 'metascope-workspace-')))
+	try {
+		const file = join(path, 'package', 'file.txt')
+		await mkdir(join(path, 'package'))
+		await writeFile(file, 'abc')
+		const result = await getMetadata({
+			offline: true,
+			path,
+			respectIgnored: false,
+			sources: ['fileStats'],
+			workspaces: ['package'],
+		})
+		expect(result.fileStats).toMatchObject([
+			{ data: { totalSizeBytes: 3 } },
+			{ data: { totalSizeBytes: 3 } },
+		])
+		expect(vi.mocked(stat).mock.calls.filter(([entry]) => entry === file)).toHaveLength(1)
 	} finally {
 		await rm(path, { force: true, recursive: true })
 	}
