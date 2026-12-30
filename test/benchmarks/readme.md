@@ -30,8 +30,9 @@ pnpm bench:compare .vitest/reference/dist
 
 The command warms up both builds and times offline scans of the same directories,
 alternating which build runs first. It checks each pair's results for equality
-after clearing the scan timestamp and duration. Keep the checkout unchanged during
-the run. The table shows median times and the median of the paired speedups.
+after clearing scan and version timestamps and the scan duration. Keep the
+checkout unchanged during the run. The table shows median times and the median
+of the paired speedups.
 A speedup above 1× favors the current build. Relative MAD is the median absolute
 deviation of those speedups divided by their median.
 

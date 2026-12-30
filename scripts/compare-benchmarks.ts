@@ -34,6 +34,7 @@ const cases: Record<string, GetMetadataOptions> = {
 	'Package manifest': { path: '.', sources: ['nodePackageJson'] },
 	'Project README': { path: '.', sources: ['readmeFile'] },
 	'Recursive manifests': { path: '.', recursive: true, sources: ['nodePackageJson'] },
+	'Version template': { path: '.', template: 'versionJson' },
 	'Workspace manifests': { path: 'test/fixtures/workspaces', sources: ['nodePackageJson'] },
 }
 
@@ -42,8 +43,12 @@ async function measure(extract: typeof getMetadata, options: GetMetadataOptions)
 	const result = await extract({ ...options, offline: true })
 	const duration = performance.now() - start
 
-	// Only these two fields vary between otherwise identical scans.
+	// Omit timing differences between otherwise identical scans.
 	assert.notEqual(result, undefined, 'Expected the scan to find metadata')
+	if (options.template === 'versionJson' && 'date' in result) {
+		result.date = ''
+	}
+
 	if (result.metascope) {
 		result.metascope.data.scannedAt = ''
 		result.metascope.data.durationMs = 0

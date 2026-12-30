@@ -575,3 +575,43 @@ export const gitStatsSource = defineSource<'gitStats'>({
 	},
 	phase: 1,
 })
+
+/**
+ * Read the branch without inspecting the index or the working tree. The full
+ * ref avoids ambiguity between a tag and a branch with the same name.
+ */
+async function getVersionBranch(
+	cwd: string,
+): Promise<Pick<GitStatsInfo, 'branchCurrent' | 'isDetached'>> {
+	const { exitCode, stdout } = await exec('git', ['symbolic-ref', '--quiet', 'HEAD'], {
+		nodeOptions: { cwd, stdio: ['ignore', 'pipe', 'ignore'] },
+	})
+	if (exitCode === 1) {
+		// Detached HEAD. The template always renders this as "HEAD".
+		return { isDetached: true }
+	}
+
+	const prefix = 'refs/heads/'
+	if (exitCode === 0 && stdout.startsWith(prefix)) {
+		return { branchCurrent: stdout.slice(prefix.length).replace(/\r?\n$/v, ''), isDetached: false }
+	}
+
+	// Preserve status handling for unusual refs and repository errors.
+	const { branchCurrent, isDetached } = await getStatus(cwd)
+	return { branchCurrent, isDetached }
+}
+
+/** The subset of gitStats read by the built-in versionJson template. */
+export const gitVersionSource = defineSource<'gitStats'>({
+	discover: gitStatsSource.discover,
+	key: 'gitStats',
+	async parse(input) {
+		const [branch, commit, tagNameNearest] = await Promise.all([
+			getVersionBranch(input),
+			getHeadCommit(input),
+			getNearestTag(input),
+		])
+		return { data: { ...branch, ...commit, tagNameNearest }, source: input }
+	},
+	phase: gitStatsSource.phase,
+})
