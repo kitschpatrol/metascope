@@ -48,7 +48,7 @@ Highlights:
 
 Metascope is implemented in TypeScript, ships as ESM, and bundles complete type definitions.
 
-If you just want to easily integrate metadata generation as part of your bundler's build process in a web project, take a look at the [unplugin-metascope](https://github/unplugin-metascope) project.
+If you just want to easily integrate metadata generation as part of your bundler's build process in a web project, take a look at the [unplugin-metascope](https://github.com/kitschpatrol/unplugin-metascope) project.
 
 ## Getting started
 
