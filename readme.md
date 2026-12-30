@@ -48,6 +48,8 @@ Highlights:
 
 Metascope is implemented in TypeScript, ships as ESM, and bundles complete type definitions.
 
+If you just want to easily integrate metadata generation as part of your bundler's build process in a web project, take a look at the [unplugin-metascope](https://github/unplugin-metascope) project.
+
 ## Getting started
 
 <!-- dependencies -->
@@ -586,6 +588,8 @@ Build information for a deployed site's `version.json` file: the build date, the
 Missing values are `null`, so a build without a git repository or tags still gets every key. If nothing declares a package name or version, `package` itself is `null`. The readme title and folder name are not used as substitutes.
 
 This template only runs `gitStats` and the local sources that can declare a name or version, so it never makes network requests. Like any other scan, it [finds the git repository](#getmetadata) above `path` if needed, so you can point it at one package or site in a monorepo.
+
+To generate `version.json` as part of your site's build, use [unplugin-metascope](https://github.com/kitschpatrol/unplugin-metascope), a plugin for Vite, webpack, Astro, Nuxt, and other build tools.
 
 ```sh
 metascope --template versionJson
