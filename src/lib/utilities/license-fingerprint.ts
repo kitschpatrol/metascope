@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { hash } from 'node:crypto'
 
 /**
  * Copyright notice lines, possibly indented. Requires a symbol, year, or
@@ -9,6 +9,7 @@ const COPYRIGHT_NOTICE_REGEX = /^[\t ]*copyright(?:\s*(?:\(c\)|©)|\s+[\d<\[\{])
 
 /** Shortest normalized license text treated as embedded in another template. */
 const MINIMUM_EMBEDDED_LENGTH = 1000
+const SIGNATURE_SIZE = 64
 
 /** Apply the existing text normalization to reference and input fingerprints. */
 export function normalizeLicenseText(text: string): string {
@@ -63,7 +64,7 @@ export function getLicenseSupplements<T extends { normalized: string; spdxId: st
 
 /** Hash normalized text to retain the exact-match fast path without the text. */
 export function hashLicenseText(normalized: string): string {
-	return createHash('sha256').update(normalized).digest('hex')
+	return hash('sha256', normalized, 'hex')
 }
 
 /** Count UTF-16 character pairs, preserving the original matcher's scoring. */
@@ -77,16 +78,36 @@ export function computeLicenseBigrams(text: string): Map<string, number> {
 	return counts
 }
 
-/** Compare character-pair frequencies using the Dice coefficient. */
+/**
+ * Count only the input pairs present in the corpus. Unseen pairs still count
+ * toward the input length in the denominator of the Dice coefficient.
+ */
+export function countKnownBigrams(text: string, dictionary: Map<string, number>): Uint32Array {
+	const counts = new Uint32Array(dictionary.size)
+	for (let index = 0; index < text.length - 1; index++) {
+		const position = dictionary.get(text.slice(index, index + 2))
+		if (position !== undefined) {
+			counts[position]!++
+		}
+	}
+
+	return counts
+}
+
+/**
+ * Compare dense input counts with sparse reference counts using the Dice
+ * coefficient.
+ */
 export function licenseDiceScore(
-	input: Map<string, number>,
+	input: Uint32Array,
 	inputTotal: number,
-	reference: Map<string, number>,
+	reference: Uint32Array,
 	referenceTotal: number,
 ): number {
 	let intersection = 0
-	for (const [pair, count] of input) {
-		intersection += Math.min(count, reference.get(pair) ?? 0)
+	for (let index = 0; index < reference.length; index += 2) {
+		const pair = reference[index]!
+		intersection += Math.min(input[pair]!, reference[index + 1]!)
 	}
 
 	return (2 * intersection) / (inputTotal + referenceTotal)
@@ -100,25 +121,42 @@ export function computeLicenseWordSignature(normalized: string): number[] {
 	const words = normalized.match(/[\p{L}\p{N}]+/gv) ?? []
 	const hashes = new Set<number>()
 	for (let index = 0; index <= words.length - 5; index++) {
-		const hash = createHash('sha256')
-			.update(words.slice(index, index + 5).join(' '))
-			.digest()
-		hashes.add(hash.readUInt32LE())
+		const sequence = words.slice(index, index + 5).join(' ')
+		hashes.add(hash('sha256', sequence, 'buffer').readUInt32LE())
 	}
 
-	return [...hashes].toSorted((a, b) => a - b).slice(0, 64)
+	return [...hashes].toSorted((a, b) => a - b).slice(0, SIGNATURE_SIZE)
 }
 
 /** Estimate word-sequence overlap from the bottom 64 hashes of the union. */
 export function licenseWordScore(input: number[], reference: number[]): number {
-	const union = [...new Set([...input, ...reference])].toSorted((a, b) => a - b).slice(0, 64)
-	if (union.length === 0) {
+	// Both signatures already contain unique hashes in ascending order.
+	let left = 0
+	let right = 0
+	let intersection = 0
+	let union = 0
+	while (union < SIGNATURE_SIZE && (left < input.length || right < reference.length)) {
+		const a = input[left] ?? Infinity
+		const b = reference[right] ?? Infinity
+		if (a === b) {
+			intersection++
+		}
+
+		if (a <= b) {
+			left++
+		}
+
+		if (b <= a) {
+			right++
+		}
+
+		union++
+	}
+
+	if (union === 0) {
 		return 0
 	}
 
-	const a = new Set(input)
-	const b = new Set(reference)
-	const intersection = union.filter((hash) => a.has(hash) && b.has(hash)).length
-	const jaccard = intersection / union.length
+	const jaccard = intersection / union
 	return (2 * jaccard) / (1 + jaccard)
 }

@@ -17,8 +17,8 @@
 import type { LicenseFingerprint } from './license-fingerprint-data'
 import licenseUrls from '../data/license-urls.json' with { type: 'json' }
 import {
-	computeLicenseBigrams,
 	computeLicenseWordSignature,
+	countKnownBigrams,
 	hashLicenseText,
 	licenseDiceScore,
 	licenseWordScore,
@@ -71,10 +71,10 @@ const REFERENCE_SUFFIX_REGEX = /\s*for (?:the )?full text$/v
 // Preserve the order of distinct templates for ties and keep supplements
 // alongside the full template for URL and title hints.
 function buildLicenseIndex() {
-	const fingerprints = getLicenseFingerprints()
-	const byId = Map.groupBy(fingerprints, (entry) => entry.spdxId)
+	const { dictionary, entries } = getLicenseFingerprints()
+	const byId = Map.groupBy(entries, (entry) => entry.spdxId)
 	const byHash = new Map<string, LicenseFingerprint>()
-	for (const entry of fingerprints) {
+	for (const entry of entries) {
 		const other = byHash.get(entry.hash)
 		if (!other || preferSpdxId(other.spdxId, entry.spdxId) === entry.spdxId) {
 			byHash.set(entry.hash, entry)
@@ -87,7 +87,7 @@ function buildLicenseIndex() {
 		preferred.set(stem, preferSpdxId(preferred.get(stem) ?? id, id))
 	}
 
-	return { byHash, byId, preferred }
+	return { byHash, byId, dictionary, preferred }
 }
 
 let licenseIndex: ReturnType<typeof buildLicenseIndex> | undefined
@@ -108,7 +108,7 @@ function getLicenseIndex() {
 export function identifyLicense(text: string): LicenseMatch | undefined {
 	const normalized = normalizeInput(text)
 	const hash = hashLicenseText(normalized)
-	const { byHash, preferred } = getLicenseIndex()
+	const { byHash, dictionary, preferred } = getLicenseIndex()
 	const exact = byHash.get(hash)
 	if (exact) {
 		// A previous revision may only match a deprecated variant.
@@ -127,7 +127,7 @@ export function identifyLicense(text: string): LicenseMatch | undefined {
 		return undefined
 	}
 
-	const inputBigrams = computeLicenseBigrams(normalized)
+	const inputBigrams = countKnownBigrams(normalized, dictionary)
 	const inputTotal = normalized.length - 1
 	const candidates: Array<{ confidence: number; spdxId: string; wordSignature: number[] }> = []
 	for (const entry of byHash.values()) {
@@ -181,7 +181,7 @@ export function identifyLicense(text: string): LicenseMatch | undefined {
  */
 function matchHint(
 	spdxId: string | undefined,
-	inputBigrams: Map<string, number>,
+	inputBigrams: Uint32Array,
 	inputTotal: number,
 ): LicenseMatch | undefined {
 	if (spdxId === undefined) {
@@ -439,7 +439,7 @@ function getUrlIndex(): Map<string, string> {
 
 	const index = new Map<string, string>()
 
-	for (const { spdxId, url } of getLicenseFingerprints()) {
+	for (const { spdxId, url } of getLicenseFingerprints().entries) {
 		// Always include the canonical spdx.org URL for every listed ID
 		index.set(`spdx.org/licenses/${spdxId.toLowerCase()}`, spdxId)
 		indexLicenseUrls(index, spdxId, url)

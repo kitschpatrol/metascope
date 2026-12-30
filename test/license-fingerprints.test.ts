@@ -7,6 +7,7 @@ import {
 	computeLicenseWordSignature,
 	getLicenseSupplements,
 	hashLicenseText,
+	licenseWordScore,
 	normalizeLicenseText,
 } from '../src/lib/utilities/license-fingerprint'
 import {
@@ -25,12 +26,19 @@ describe('generated license fingerprints', () => {
 			spdxId,
 		}))
 		const expected = [...references, ...getLicenseSupplements(references)]
-		const fingerprints = getLicenseFingerprints()
+		const { dictionary, entries: fingerprints } = getLicenseFingerprints()
+		const pairs = dictionary.keys().toArray()
 		expect(fingerprints.map((entry) => entry.spdxId)).toEqual(expected.map((entry) => entry.spdxId))
 		for (const [index, fingerprint] of fingerprints.entries()) {
 			const reference = licenses[fingerprint.spdxId]!
 			const { normalized } = expected[index]!
-			expect(fingerprint).toEqual({
+			const bigrams = new Map<string, number>()
+			for (let offset = 0; offset < fingerprint.bigrams.length; offset += 2) {
+				const pair = pairs[fingerprint.bigrams[offset]!]!
+				bigrams.set(pair, fingerprint.bigrams[offset + 1]!)
+			}
+
+			expect({ ...fingerprint, bigrams }).toEqual({
 				bigrams: computeLicenseBigrams(normalized),
 				hash: hashLicenseText(normalized),
 				name: reference.name,
@@ -44,7 +52,7 @@ describe('generated license fingerprints', () => {
 	})
 
 	it('adds standalone supplements for templates that embed another license', () => {
-		const supplements = getLicenseFingerprints().slice(Object.keys(licenses).length)
+		const supplements = getLicenseFingerprints().entries.slice(Object.keys(licenses).length)
 		expect(supplements.map((entry) => entry.spdxId).toSorted()).toEqual([
 			'LGPL-3.0',
 			'LGPL-3.0+',
@@ -58,5 +66,24 @@ describe('generated license fingerprints', () => {
 		expect(() => decodeLicenseFingerprints({ ...data, version: 2 })).toThrow(
 			'Unsupported license fingerprint version',
 		)
+	})
+})
+
+describe('license word signatures', () => {
+	it('counts shared hashes only within the first 64 distinct hashes of the union', () => {
+		const left = Array.from({ length: 64 }, (_, index) => index * 2)
+		const right = Array.from({ length: 64 }, (_, index) => index * 3)
+		const union = [...new Set([...left, ...right])].toSorted((a, b) => a - b).slice(0, 64)
+		const shared = union.filter((value) => left.includes(value) && right.includes(value))
+		const fraction = shared.length / union.length
+		expect(licenseWordScore(left, right)).toBe((2 * fraction) / (1 + fraction))
+		expect(licenseWordScore(right, left)).toBe(licenseWordScore(left, right))
+	})
+
+	it('handles short and empty signatures', () => {
+		expect(licenseWordScore([], [])).toBe(0)
+		expect(licenseWordScore([], [1])).toBe(0)
+		expect(licenseWordScore([2], [1, 2, 3])).toBe(0.5)
+		expect(licenseWordScore([0, 1], [0, 1])).toBe(1)
 	})
 })
