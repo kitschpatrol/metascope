@@ -74,6 +74,8 @@ const INFER_TARGET_PRODUCT = false as const
 const PEP508_NAME_REGEX = /^[\w.\-]+/v
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/v
 const DATETIME_DATE_REGEX = /^(\d{4}-\d{2}-\d{2})T/v
+const LEADING_GIT_PLUS_REGEX = /^git\+/v
+const PARENT_DIRECTORY_REGEX = /^\.\.(?:\/|$)/v
 const TRAILING_DOT_GIT_REGEX = /\.git$/v
 
 // ─── Template ───────────────────────────────────────────────────────
@@ -688,6 +690,7 @@ export const codemeta = defineTemplate(
 				codeRepository,
 				github?.data.defaultBranch ?? git?.data.branchCurrent,
 				firstOf(metascope)?.data.options.path,
+				git?.source,
 			) ?? cm?.data.readme
 		const releaseNotes = cm?.data.releaseNotes
 		const installUrl = cm?.data.installUrl
@@ -1224,32 +1227,59 @@ function inferTargetProduct(
 }
 
 /**
+ * Path of a file from the root of its repository, or undefined if that can't be
+ * determined. The scanned directory may be below the repository root, as for
+ * one package in a monorepo, and then relative output doesn't include the names
+ * of the directories in between.
+ */
+function pathFromRepositoryRoot(source: string, repositoryRoot: string): string | undefined {
+	if (PARENT_DIRECTORY_REGEX.test(repositoryRoot)) {
+		return undefined
+	}
+
+	const path = relative(repositoryRoot, source).replaceAll('\\', '/')
+	return PARENT_DIRECTORY_REGEX.test(path) ? undefined : path
+}
+
+/**
  * Build a URL for the project's README. Prefers a web URL on the remote service
- * (e.g. GitHub blob link) when a code repository URL is available, otherwise
- * falls back to the local source path.
+ * (e.g. GitHub blob link) when a code repository URL is available and the
+ * README's path in the repository is known, otherwise falls back to its path
+ * from the scanned directory.
  */
 function readmeUrl(
 	readmeRecord: ReturnType<typeof firstOf<{ source: string }>>,
 	repositoryUrl: string | undefined,
 	defaultBranch: string | undefined,
 	basePath: string | undefined,
+	repositoryRoot: string | undefined,
 ): string | undefined {
 	if (readmeRecord === undefined) {
 		return undefined
 	}
 
-	const repositoryRelativePath =
+	const localPath =
 		basePath === undefined
 			? basename(readmeRecord.source)
 			: relative(basePath, readmeRecord.source).replaceAll('\\', '/')
 
+	const repositoryPath =
+		repositoryRoot === undefined
+			? localPath
+			: pathFromRepositoryRoot(readmeRecord.source, repositoryRoot)
+
 	// Build a web URL if we have a GitHub-style repo URL
-	if (is.nonEmptyStringAndNotWhitespace(repositoryUrl) && repositoryUrl.includes('github.com')) {
+	if (
+		repositoryPath !== undefined &&
+		is.nonEmptyStringAndNotWhitespace(repositoryUrl) &&
+		repositoryUrl.includes('github.com')
+	) {
 		const branch = defaultBranch ?? 'main'
-		const base = repositoryUrl.replace(TRAILING_DOT_GIT_REGEX, '')
-		return `${base}/blob/${branch}/${repositoryRelativePath}`
+		const base = repositoryUrl
+			.replace(LEADING_GIT_PLUS_REGEX, '')
+			.replace(TRAILING_DOT_GIT_REGEX, '')
+		return `${base}/blob/${branch}/${repositoryPath}`
 	}
 
-	// Fall back to the repo-relative path
-	return repositoryRelativePath
+	return localPath
 }

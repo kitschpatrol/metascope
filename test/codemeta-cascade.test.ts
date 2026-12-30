@@ -499,3 +499,67 @@ describe('git remote in the CodeMeta cascade', () => {
 		expect(metadata(context, {}).homepage).toBe('https://github.com/owner/repo')
 	})
 })
+
+describe('readme link in the CodeMeta cascade', () => {
+	/**
+	 * Scan records for a readme, as if `path` were scanned in a repository rooted
+	 * at `repository`.
+	 */
+	function readmeContext(path: string, readme: string, repository?: string): MetadataContext {
+		return {
+			...emptyContext,
+			gitConfig: gitConfigRecord('git@github.com:owner/repo.git'),
+			gitStats:
+				repository === undefined
+					? undefined
+					: { data: { branchCurrent: 'main' }, source: repository },
+			metascope: {
+				data: {
+					durationMs: 0,
+					options: { path },
+					scannedAt: '',
+					version: '',
+					workspaceDirectories: [],
+				},
+				source: path,
+			},
+			readmeFile: { data: { name: 'Readme' }, source: readme },
+		}
+	}
+
+	it.each([
+		['the repository root', '/repo', '/repo/readme.md', '/repo', 'readme.md'],
+		[
+			'a monorepo package',
+			'/repo/packages/foo',
+			'/repo/packages/foo/readme.md',
+			'/repo',
+			'packages/foo/readme.md',
+		],
+		['relative output', '.', 'docs/readme.md', '.', 'docs/readme.md'],
+		['a scan without git statistics', '/repo', '/repo/readme.md', undefined, 'readme.md'],
+	])('should link to the readme of %s', (_, path, readme, repository, expected) => {
+		expect(codemeta(readmeContext(path, readme, repository), {}).readme).toBe(
+			`https://github.com/owner/repo/blob/main/${expected}`,
+		)
+	})
+
+	it.each([
+		// Relative output has no directory names between the package and the root
+		['relative output of a monorepo package', '.', 'readme.md', '../..'],
+		['a readme outside the repository', '/folder', '/folder/readme.md', '/folder/repo'],
+	])('should use the local path for %s', (_, path, readme, repository) => {
+		expect(codemeta(readmeContext(path, readme, repository), {}).readme).toBe('readme.md')
+	})
+
+	it('should drop the git+ prefix of a manifest repository', () => {
+		const context = {
+			...readmeContext('/package', '/package/readme.md'),
+			gitConfig: undefined,
+			nodePackageJson: packageJsonRecord({
+				repository: { type: 'git', url: 'git+https://github.com/owner/repo.git' },
+			}),
+		}
+		expect(codemeta(context, {}).readme).toBe('https://github.com/owner/repo/blob/main/readme.md')
+	})
+})
