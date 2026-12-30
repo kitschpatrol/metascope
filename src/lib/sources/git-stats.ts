@@ -1,11 +1,11 @@
-import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { exec, NonZeroExitError } from 'tinyexec'
 import type { OneOrMany, SourceRecord } from '../source'
+import type { FileSizeCache } from '../utilities/file-sizes'
 import { getGitRepositories } from '../file-matching'
 import { log } from '../log'
 import { defineSource } from '../source'
-import { batchMap } from '../utilities/formatting'
+import { sumFileSizes } from '../utilities/file-sizes'
 
 const VERSION_TAG_REGEX = /^v?\d+(?:\.\d+){1,2}$/v
 const LEADING_V_REGEX = /^v/v
@@ -350,36 +350,29 @@ async function countSubmodules(cwd: string, gitlinks: Set<string>): Promise<numb
  * Sizes come from the working tree, so they include Git LFS content and
  * unstaged edits.
  */
-async function getTrackedFiles(cwd: string): Promise<TrackedInfo> {
+async function getTrackedFiles(cwd: string, cache?: FileSizeCache): Promise<TrackedInfo> {
 	// Each entry is "<mode> <object> <stage>\t<path>", and conflicted paths
 	// appear once per stage, as in plain `git ls-files`
 	const output = await git(cwd, ['ls-files', '--stage', '-z'])
-	const files = splitRecords(output, '\0').map((entry) => ({
-		mode: entry.slice(0, entry.indexOf(' ')),
-		path: entry.slice(entry.indexOf('\t') + 1),
-	}))
+	const gitlinks = new Set<string>()
+	const files = splitRecords(output, '\0').map((entry) => {
+		const file = entry.slice(entry.indexOf('\t') + 1)
+		if (entry.startsWith(`${GITLINK_MODE} `)) {
+			gitlinks.add(file)
+		}
 
-	const gitlinks = new Set(
-		files.filter((file) => file.mode === GITLINK_MODE).map((file) => file.path),
-	)
+		return join(cwd, file)
+	})
 
-	const [sizes, submoduleCount] = await Promise.all([
-		batchMap(files, async (file) => {
-			try {
-				const fileStat = await stat(join(cwd, file.path))
-				return fileStat.size
-			} catch {
-				// Deleted from the working tree
-				return 0
-			}
-		}),
+	const [trackedSizeBytes, submoduleCount] = await Promise.all([
+		sumFileSizes(files, cache),
 		countSubmodules(cwd, gitlinks),
 	])
 
 	return {
 		submoduleCount,
 		trackedFileCount: files.length,
-		trackedSizeBytes: sizes.reduce((sum, size) => sum + size, 0),
+		trackedSizeBytes,
 	}
 }
 
@@ -498,7 +491,7 @@ export const gitStatsSource = defineSource<'gitStats'>({
 		return getGitRepositories(context.options)
 	},
 	key: 'gitStats',
-	async parse(input) {
+	async parse(input, context) {
 		log.debug('Extracting git statistics metadata...')
 
 		// Start every independent git command at once. The remote comparison
@@ -532,7 +525,7 @@ export const gitStatsSource = defineSource<'gitStats'>({
 			referencesPromise,
 			remotesPromise,
 			remoteStatusPromise,
-			getTrackedFiles(input),
+			getTrackedFiles(input, context.fileSizes),
 			hasLfsFiles(input),
 			getHeadCommit(input),
 			getNearestTag(input),

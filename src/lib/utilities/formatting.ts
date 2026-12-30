@@ -28,23 +28,3 @@ export function formatPath(
 	const relativePath = relative(basePath, absolutePath).replaceAll('\\', '/')
 	return relativePath === '' ? '.' : relativePath
 }
-
-// ─── Collection Helpers ─────────────────────────────────────────────
-
-/**
- * Process an array of items in batches to avoid resource limits.
- */
-export async function batchMap<T, R>(
-	items: T[],
-	mapper: (item: T) => Promise<R>,
-	batchSize = 50,
-): Promise<R[]> {
-	const results: R[] = []
-	for (let index = 0; index < items.length; index += batchSize) {
-		const chunk = items.slice(index, index + batchSize)
-		const chunkResults = await Promise.all(chunk.map(async (item) => mapper(item)))
-		results.push(...chunkResults)
-	}
-
-	return results
-}

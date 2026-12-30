@@ -1,10 +1,13 @@
-import { stat } from 'node:fs/promises'
-import path, { dirname } from 'node:path'
+import path, { dirname, resolve } from 'node:path'
+import picomatch from 'picomatch'
 import type { OneOrMany, SourceRecord } from '../source'
-import { getMatches, getWorkspaces } from '../file-matching'
+import { getTree, getWorkspaces } from '../file-matching'
 import { log } from '../log'
 import { defineSource } from '../source'
-import { batchMap } from '../utilities/formatting'
+import { sumFileSizes } from '../utilities/file-sizes'
+
+// Preserve the ** pattern's exclusion of dotfiles and hidden directories.
+const isVisible = picomatch('**', { nocase: true })
 
 export type FileStats = {
 	/** Name of repo folder, possibly useful as a name fallback */
@@ -31,51 +34,29 @@ export const fileStatsSource = defineSource<'fileStats'>({
 	async parse(input, context) {
 		log.debug('Extracting file statistics metadata...')
 
-		const allFiles = await getMatches(
-			{
-				...context.options,
-				path: input,
-				// Managed below...
-				recursive: false,
-				// Turn off workspaces, we're passing them in ourselves above
-				workspaces: false,
-			},
-			['**'],
-		)
-
-		const totalFileCount = allFiles.length
-
+		// Counts and byte totals don't need getMatches' depth and name sort.
+		const tree = await getTree(input, context.options.respectIgnored ?? true)
+		const files: string[] = []
 		const uniqueDirectories = new Set<string>()
-		for (const file of allFiles) {
+		for (const entry of tree) {
+			if (!isVisible(entry)) {
+				continue
+			}
+
+			const file = resolve(input, entry)
+			files.push(file)
 			const directory = dirname(file)
 			if (directory !== input) {
 				uniqueDirectories.add(directory)
 			}
 		}
 
-		const totalDirectoryCount = uniqueDirectories.size
-
-		const sizes = await batchMap(
-			allFiles,
-			async (file) => {
-				try {
-					const fileStat = await stat(file)
-					return fileStat.size
-				} catch {
-					return 0
-				}
-			},
-			100,
-		)
-
-		const totalSizeBytes = sizes.reduce((sum, size) => sum + size, 0)
-
 		return {
 			data: {
 				folderName: input.split(path.sep).at(-1),
-				totalDirectoryCount,
-				totalFileCount,
-				totalSizeBytes,
+				totalDirectoryCount: uniqueDirectories.size,
+				totalFileCount: files.length,
+				totalSizeBytes: await sumFileSizes(files, context.fileSizes),
 			},
 			source: input,
 		}
