@@ -431,7 +431,7 @@ describe('all-sources fixture', () => {
 		expect(stats!.total!.code).toBeGreaterThan(0)
 	})
 
-	// ── Skipped sources (require network or git) ───────────
+	// ── Skipped sources (require network) ──────────────────
 
 	it('should not extract registry sources in offline mode', async () => {
 		// These require network access to registries
@@ -439,9 +439,10 @@ describe('all-sources fixture', () => {
 		expect(result.pythonPypiRegistry).toBeUndefined()
 	})
 
-	it('should not extract git sources without a git repo', async () => {
-		// No .git directory in fixture
-		expect(result.gitConfig).toBeUndefined()
-		expect(result.gitStats).toBeUndefined()
+	// ── Git sources ────────────────────────────────────────
+
+	it('should extract git sources from the repository that contains the fixture', async () => {
+		expect(firstOf(result.gitConfig)?.source).toBe(resolve('.git/config'))
+		expect(firstOf(result.gitStats)?.source).toBe(resolve('.'))
 	})
 })

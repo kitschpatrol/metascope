@@ -344,30 +344,46 @@ const GIT_ENTRY = '.git'
 const GIT_CONFIG_PATH = '.git/config'
 
 // Keeps recursive crawls out of git's object store and other internals while
-// still matching `.git` itself and files directly inside it like `.git/config`
+// still matching `.git` itself
 const GIT_SUBDIRECTORIES_IGNORE = '**/.git/*/**'
 
 /**
- * Find a git entry such as `.git` or `.git/config` under a directory, which the
- * file tree deliberately excludes. Returns absolute paths to the entries that
- * exist and pass `accept`, shallowest first.
+ * Keep the paths that exist and pass `accept`.
+ */
+async function filterByStats(
+	paths: string[],
+	accept: (stats: Stats) => boolean,
+): Promise<string[]> {
+	const results: string[] = []
+	for (const path of paths) {
+		try {
+			if (accept(await stat(path))) {
+				results.push(path)
+			}
+		} catch {
+			// Doesn't exist
+		}
+	}
+
+	return results
+}
+
+/**
+ * Find git working trees at or below a directory by locating their `.git`
+ * entries, which the file tree deliberately excludes.
  *
  * - Non-recursive: checks the root and each workspace directory directly, with
  *   no filesystem walk
  * - Recursive: walks the tree for nested repositories, skipping git-ignored
  *   paths like the file tree does
  */
-async function findGitEntries(
-	options: MatchOptions,
-	entry: string,
-	accept: (stats: Stats) => boolean,
-): Promise<string[]> {
+async function findRepositoriesWithin(options: MatchOptions): Promise<string[]> {
 	const resolved = defu(options, DEFAULT_MATCH_OPTIONS)
 
 	let candidates: string[]
 	if (resolved.recursive) {
 		const ignore = await getIgnorePatterns(resolved.path, resolved.respectIgnored)
-		const matches = await glob(`**/${entry}`, {
+		const matches = await glob(`**/${GIT_ENTRY}`, {
 			cwd: resolved.path,
 			dot: true,
 			expandDirectories: false,
@@ -381,66 +397,81 @@ async function findGitEntries(
 			resolved.workspaces === false
 				? [resolved.path]
 				: [resolved.path, ...getWorkspaces(resolved.path, resolved.workspaces)]
-		candidates = directories.map((directory) => join(directory, entry))
+		candidates = directories.map((directory) => resolve(directory, GIT_ENTRY))
 	}
 
-	const results: string[] = []
-	for (const candidate of candidates) {
-		try {
-			if (accept(await stat(candidate))) {
-				results.push(candidate)
-			}
-		} catch {
-			// Not a git repository
-		}
-	}
-
-	return sortByDepth(results)
+	const entries = await filterByStats(candidates, (stats) => stats.isDirectory() || stats.isFile())
+	return sortByDepth(entries).map((entry) => dirname(entry))
 }
 
 /**
- * Find git repositories under a directory by locating their `.git/config`
- * files. Returns absolute paths to the config files, shallowest first.
+ * Whether the repository that contains a directory tracks nothing in it, such
+ * as for a dependency in `node_modules`, or a project below a home directory
+ * that is itself a repository.
+ */
+async function isUntrackedDirectory(directory: string): Promise<boolean> {
+	const { exitCode } = await exec('git', ['ls-files', '--error-unmatch', '--', '.'], {
+		nodeOptions: { cwd: directory, stdio: 'ignore' },
+	})
+	// Other failures mean git can't read the repository. Sources that go on to
+	// use it report why.
+	return exitCode === 1
+}
+
+/**
+ * Find the git working tree that a directory belongs to, which may be the
+ * directory itself. Searches upward and stops at the first working tree root.
+ * Returns undefined when that repository is above the directory and tracks
+ * nothing in it, since it doesn't describe what's there.
+ */
+async function findContainingRepository(path: string): Promise<string | undefined> {
+	const directory = resolve(path)
+	let repository = directory
+	while (!existsSync(join(repository, GIT_ENTRY))) {
+		const parent = dirname(repository)
+		if (parent === repository) {
+			return undefined
+		}
+
+		repository = parent
+	}
+
+	return repository !== directory && (await isUntrackedDirectory(directory))
+		? undefined
+		: repository
+}
+
+/**
+ * Find the git working trees that describe a directory. Returns absolute paths
+ * to the working tree roots, shallowest first.
+ *
+ * The first is the repository that the directory belongs to, which may be
+ * rooted above it, as for one package in a monorepo. Workspaces and recursive
+ * searches add the repositories below the directory.
+ *
+ * Includes linked worktrees and submodules, whose `.git` is a file rather than
+ * a directory.
+ */
+export async function getGitRepositories(options: MatchOptions): Promise<string[]> {
+	const [containing, within] = await Promise.all([
+		findContainingRepository(options.path),
+		findRepositoriesWithin(options),
+	])
+	return containing === undefined ? within : [...new Set([containing, ...within])]
+}
+
+/**
+ * Find the `.git/config` files of the repositories that `getGitRepositories`
+ * returns. Returns absolute paths to the config files, shallowest first.
  *
  * Linked worktrees and submodules are excluded, since their `.git` is a file
  * pointing at another repository's git directory rather than a directory with
  * its own config.
  */
 export async function getGitConfigs(options: MatchOptions): Promise<string[]> {
-	return findGitEntries(options, GIT_CONFIG_PATH, (stats) => stats.isFile())
-}
-
-/**
- * Find git working trees under a directory by locating their `.git` entries.
- * Returns absolute paths to the working tree roots, shallowest first.
- *
- * Includes linked worktrees and submodules, whose `.git` is a file rather than
- * a directory.
- */
-export async function getGitRepositories(options: MatchOptions): Promise<string[]> {
-	const entries = await findGitEntries(
-		options,
-		GIT_ENTRY,
-		(stats) => stats.isDirectory() || stats.isFile(),
+	const repositories = await getGitRepositories(options)
+	return filterByStats(
+		repositories.map((repository) => join(repository, GIT_CONFIG_PATH)),
+		(stats) => stats.isFile(),
 	)
-	return entries.map((entry) => dirname(entry))
-}
-
-/**
- * Find the git working tree that contains a directory, which may be the
- * directory itself. Searches upward and stops at the first working tree root,
- * returning its absolute path.
- */
-export function getEnclosingGitRepository(path: string): string | undefined {
-	let directory = resolve(path)
-	while (!existsSync(join(directory, GIT_ENTRY))) {
-		const parent = dirname(directory)
-		if (parent === directory) {
-			return undefined
-		}
-
-		directory = parent
-	}
-
-	return directory
 }

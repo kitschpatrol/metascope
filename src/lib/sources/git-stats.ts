@@ -2,7 +2,7 @@ import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { exec, NonZeroExitError } from 'tinyexec'
 import type { OneOrMany, SourceRecord } from '../source'
-import { getEnclosingGitRepository, getGitRepositories } from '../file-matching'
+import { getGitRepositories } from '../file-matching'
 import { log } from '../log'
 import { defineSource } from '../source'
 import { batchMap } from '../utilities/formatting'
@@ -495,11 +495,6 @@ function getTagInfo(
 
 export const gitStatsSource = defineSource<'gitStats'>({
 	async discover(context) {
-		if (context.findEnclosingRepository === true) {
-			const repository = getEnclosingGitRepository(context.options.path)
-			return repository === undefined ? [] : [repository]
-		}
-
 		return getGitRepositories(context.options)
 	},
 	key: 'gitStats',

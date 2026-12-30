@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MetadataContext } from '../src/lib/metadata-types'
+import type { MetadataContext, SourceName } from '../src/lib/metadata-types'
 import { getMetadata, sourceNames } from '../src/lib/metadata'
 import { defineTemplate } from '../src/lib/metadata-types'
 import { templates } from '../src/lib/templates'
@@ -176,17 +176,34 @@ describe('getMetadata', { timeout: 30_000 }, () => {
 		}
 	})
 
-	it('should find the repository above a monorepo package for versionJson only', async () => {
+	it('should find the repository above a monorepo package', async () => {
+		const options = {
+			sources: ['gitConfig', 'gitStats', 'nodePackageJson'] as SourceName[],
+			template: defineTemplate(({ gitConfig, gitStats, nodePackageJson }) => ({
+				commit: firstOf(gitStats)?.data.commitHashLast,
+				name: firstOf(nodePackageJson)?.data.name,
+				remote: firstOf(gitConfig)?.data.remote?.origin?.url,
+			})),
+		}
 		const path = 'test/fixtures/node-package-json/bschlenk-node-roku-client'
-		const [root, nested, scan] = await Promise.all([
+		const [root, nested] = await Promise.all([
+			getMetadata({ ...options, path: '.' }),
+			getMetadata({ ...options, path }),
+		])
+		expect(root.commit).toBeDefined()
+		expect(root.remote).toBeDefined()
+		expect(nested).toEqual({ ...root, name: 'roku-client' })
+	})
+
+	it('should find the repository above a monorepo package for versionJson', async () => {
+		const path = 'test/fixtures/node-package-json/bschlenk-node-roku-client'
+		const [root, nested] = await Promise.all([
 			getMetadata({ path: '.', template: 'versionJson' }),
 			getMetadata({ path, template: 'versionJson' }),
-			getMetadata({ path, sources: ['gitStats', 'nodePackageJson'] }),
 		])
 		expect(nested.git.commit).not.toBeNull()
 		expect(nested.git).toEqual(root.git)
 		expect(nested.package).toEqual({ name: 'roku-client', version: '5.2.0' })
-		expect(scan.gitStats).toBeUndefined()
 	})
 
 	it('should preserve licenseFile record shape when no SPDX template matches', async () => {

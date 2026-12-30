@@ -115,6 +115,7 @@ export default cspellConfig({
 		'symref',
 		'tbeta',
 		'timerel',
+		'unmatch',
 		'uploadpack',
 		'wasip',
 		'wreq',

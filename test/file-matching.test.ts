@@ -5,7 +5,6 @@ import { join, resolve } from 'node:path'
 import { exec } from 'tinyexec'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-	getEnclosingGitRepository,
 	getGitConfigs,
 	getGitRepositories,
 	getMatches,
@@ -141,10 +140,6 @@ describe('getGitConfigs', () => {
 		])
 	})
 
-	it('should return nothing for a directory without a repository', async () => {
-		expect(await getGitConfigs({ path: resolve('test/fixtures/_empty') })).toEqual([])
-	})
-
 	it('should only check the root when not recursive', async () => {
 		expect(await getGitConfigs({ path: root, workspaces: false })).toEqual([
 			join(root, '.git/config'),
@@ -186,15 +181,25 @@ describe('getGitConfigs', () => {
 
 describe('getGitRepositories', () => {
 	let root: string
-	let nested: string
+	let packages: string
 	let linked: string
+	let nested: string
+	let project: string
+	let outside: string
 
 	beforeAll(async () => {
+		outside = await mkdtemp(join(tmpdir(), 'metascope-no-repository-'))
 		root = await mkdtemp(join(tmpdir(), 'metascope-git-repositories-'))
-		nested = join(root, 'packages', 'nested')
-		linked = join(root, 'linked')
+		packages = join(root, 'packages')
+		linked = join(packages, 'linked')
+		nested = join(packages, 'nested')
+		project = join(root, 'untracked', 'project')
 
 		await git(root, 'init', '-q', '-b', 'main')
+		await writeFile(join(root, '.gitignore'), 'node_modules/\n')
+		await mkdir(join(packages, 'site'), { recursive: true })
+		await writeFile(join(packages, 'site', 'package.json'), '{ "name": "site" }\n')
+		await git(root, 'add', '.')
 		await git(
 			root,
 			'-c',
@@ -203,18 +208,24 @@ describe('getGitRepositories', () => {
 			'user.email=test@example.com',
 			'commit',
 			'-q',
-			'--allow-empty',
 			'-m',
 			'Initial commit',
 		)
+
+		// Linked worktrees have a `.git` file and no config, like submodules
 		await git(root, 'worktree', 'add', '-q', '--detach', linked)
 
-		await mkdir(nested, { recursive: true })
-		await git(nested, 'init', '-q', '-b', 'main')
+		for (const repository of [nested, project]) {
+			await mkdir(repository, { recursive: true })
+			await git(repository, 'init', '-q', '-b', 'main')
+		}
+
+		await mkdir(join(root, 'node_modules', 'dependency'), { recursive: true })
 	})
 
 	afterAll(async () => {
 		await rm(root, { force: true, recursive: true })
+		await rm(outside, { force: true, recursive: true })
 	})
 
 	beforeEach(() => {
@@ -225,8 +236,54 @@ describe('getGitRepositories', () => {
 		expect(await getGitRepositories({ path: root, workspaces: false })).toEqual([root])
 	})
 
-	it('should return nothing for a directory without a repository', async () => {
-		expect(await getGitRepositories({ path: resolve('test/fixtures/_empty') })).toEqual([])
+	it('should find a repository that tracks nothing yet', async () => {
+		expect(await getGitRepositories({ path: nested })).toEqual([nested])
+	})
+
+	it('should return nothing outside a repository', async () => {
+		expect(await getGitRepositories({ path: outside })).toEqual([])
+	})
+
+	it.each([false, true])(
+		'should find the repository above a package when recursive is %s',
+		async (recursive) => {
+			const options = { path: join(packages, 'site'), recursive }
+			expect(await getGitRepositories(options)).toEqual([root])
+			expect(await getGitConfigs(options)).toEqual([join(root, '.git/config')])
+		},
+	)
+
+	it('should add workspace repositories to the one above a directory', async () => {
+		expect(await getGitRepositories({ path: packages, workspaces: ['nested'] })).toEqual([
+			root,
+			nested,
+		])
+	})
+
+	it('should add nested repositories to the one above a directory when recursive', async () => {
+		const options = { path: packages, recursive: true }
+		expect(await getGitRepositories(options)).toEqual([root, linked, nested])
+		expect(await getGitConfigs(options)).toEqual([
+			join(root, '.git/config'),
+			join(nested, '.git/config'),
+		])
+	})
+
+	it('should stop at the first repository above a directory', async () => {
+		const path = join(linked, 'packages', 'site')
+		expect(await getGitRepositories({ path })).toEqual([linked])
+		// The worktree has no config of its own, and the one above it isn't used
+		expect(await getGitConfigs({ path })).toEqual([])
+	})
+
+	it('should skip a repository above that ignores the directory', async () => {
+		expect(await getGitRepositories({ path: join(root, 'node_modules', 'dependency') })).toEqual([])
+	})
+
+	it('should skip a repository above that tracks nothing in the directory', async () => {
+		const path = join(root, 'untracked')
+		expect(await getGitRepositories({ path })).toEqual([])
+		expect(await getGitRepositories({ path, recursive: true })).toEqual([project])
 	})
 
 	it('should find a linked worktree', async () => {
@@ -238,6 +295,7 @@ describe('getGitRepositories', () => {
 			root,
 			linked,
 			nested,
+			project,
 		])
 	})
 
@@ -246,35 +304,7 @@ describe('getGitRepositories', () => {
 		expect(await getGitConfigs({ path: root, recursive: true })).toEqual([
 			join(root, '.git/config'),
 			join(nested, '.git/config'),
+			join(project, '.git/config'),
 		])
-	})
-})
-
-describe('getEnclosingGitRepository', () => {
-	let root: string
-
-	beforeAll(async () => {
-		root = await mkdtemp(join(tmpdir(), 'metascope-enclosing-repository-'))
-		await mkdir(join(root, 'repository', '.git'), { recursive: true })
-		await mkdir(join(root, 'repository', 'packages', 'site'), { recursive: true })
-		// Linked worktrees and submodules have a `.git` file instead of a directory
-		await mkdir(join(root, 'repository', 'submodule', 'docs'), { recursive: true })
-		await writeFile(join(root, 'repository', 'submodule', '.git'), '')
-	})
-
-	afterAll(async () => {
-		await rm(root, { force: true, recursive: true })
-	})
-
-	it.each([
-		['repository', 'repository'],
-		['repository/packages/site', 'repository'],
-		['repository/submodule/docs', 'repository/submodule'],
-	])('should resolve %s to %s', (directory, expected) => {
-		expect(getEnclosingGitRepository(join(root, directory))).toBe(join(root, expected))
-	})
-
-	it('should return undefined outside a repository', () => {
-		expect(getEnclosingGitRepository(root)).toBeUndefined()
 	})
 })

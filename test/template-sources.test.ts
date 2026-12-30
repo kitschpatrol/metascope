@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { MetadataContext, SourceName, Template } from '../src/lib/metadata-types'
 import type { TemplateName } from '../src/lib/templates'
 import { getMetadata, sourceNames } from '../src/lib/metadata'
-import { getTemplateRequirements, templates } from '../src/lib/templates'
+import { getTemplateSources, templates } from '../src/lib/templates'
 import { server } from './mocks/server'
 
 const templateNames = Object.keys(templates) as TemplateName[]
@@ -140,7 +140,7 @@ describe('built-in template sources', { timeout: 30_000 }, () => {
 	// tried on its own
 	it.each(templateNames)('should list every source that affects %s', (templateName) => {
 		const template = templates[templateName]
-		const required = getTemplateRequirements(template).sources ?? sourceNames
+		const required = getTemplateSources(template) ?? sourceNames
 		const skipped = sourceNames.filter((name) => !required.includes(name))
 
 		for (const names of [required, [], ...required.map((name) => [name])]) {

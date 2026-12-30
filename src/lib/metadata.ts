@@ -54,7 +54,7 @@ import { rubyGemspecSource } from './sources/ruby-gemspec'
 import { rustCargoTomlSource } from './sources/rust-cargo-toml'
 import { xcodeInfoPlistSource } from './sources/xcode-info-plist'
 import { xcodeProjectPbxprojSource } from './sources/xcode-project-pbxproj'
-import { getTemplateRequirements, isKeyOfTemplate, templates } from './templates/index.js'
+import { getTemplateSources, isKeyOfTemplate, templates } from './templates/index.js'
 import { stripUndefined } from './utilities/template-helpers'
 
 // `promisify` types `execFile` (which returns a ChildProcess) against a void-returning
@@ -313,8 +313,7 @@ export async function getMetadata<T>(
 		// Reset match cache to ensure fresh results for each getMetadata call
 		resetMatchCache()
 
-		const requirements = getTemplateRequirements(template)
-		const activeSources = selectSources(resolvedOptions.sources, requirements.sources)
+		const activeSources = selectSources(resolvedOptions.sources, getTemplateSources(template))
 
 		// Resolving credentials can run `gh auth token`, so skip it unless a
 		// source will send them. It runs alongside earlier phases, and only phases
@@ -375,7 +374,6 @@ export async function getMetadata<T>(
 			log.debug(`Phase ${phase}: Running ${phaseSources.length} sources...`)
 			const sourceContext: SourceContext = {
 				completedSources,
-				findEnclosingRepository: requirements.findEnclosingRepository,
 				metadata: { ...context },
 				options: {
 					...resolvedOptions,

@@ -24,34 +24,24 @@ export const templates = {
 	versionJson,
 }
 
-type TemplateRequirements = {
-	/**
-	 * Read git statistics from the repository that contains the project
-	 * directory, instead of only from repositories rooted in it.
-	 */
-	findEnclosingRepository?: boolean
-	/** Sources to run. Undefined runs all of them. */
-	sources?: SourceName[]
-}
-
 /**
- * Scan settings for templates that differ from the defaults.
+ * Sources to run for templates that don't need all of them.
  */
-const templateRequirements = new Map<Template<unknown>, TemplateRequirements>([
-	[codemeta, { sources: codemetaSources }],
-	[codemetaJson, { sources: codemetaSources }],
-	[metadata, { sources: metadataSources }],
-	[project, { sources: projectSources }],
-	[versionJson, { findEnclosingRepository: true, sources: versionJsonSources }],
+const templateSources = new Map<Template<unknown>, SourceName[]>([
+	[codemeta, codemetaSources],
+	[codemetaJson, codemetaSources],
+	[metadata, metadataSources],
+	[project, projectSources],
+	[versionJson, versionJsonSources],
 ])
 
 /**
- * Get the scan settings a template needs. Empty when it uses the defaults.
+ * Get the sources a template needs. Undefined when it needs all of them.
  */
-export function getTemplateRequirements(
+export function getTemplateSources(
 	template: Template<unknown> | undefined,
-): TemplateRequirements {
-	return (template && templateRequirements.get(template)) ?? {}
+): SourceName[] | undefined {
+	return template && templateSources.get(template)
 }
 
 /**

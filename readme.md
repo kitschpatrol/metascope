@@ -285,6 +285,10 @@ const result = await getMetadata({
 
 Templates can be combined with the `sources` option. The sources you pass always win: they replace a built-in template's own selection, and the two are never merged. Template fields that rely on a source you leave out will be missing data.
 
+Git metadata comes from the repository that `path` belongs to, even if its root is above `path`, so you can scan one package or site in a monorepo. The `recursive` and `workspaces` options add any repositories below `path` after it. A repository above `path` is skipped if it doesn't track any files there, such as for a dependency in `node_modules`, a new package you haven't run `git add` on, or a project inside a home directory that is itself a repository.
+
+These values describe the whole repository, not only the scanned directory. For example, `gitStats` counts every commit and tracked file in a monorepo, while `fileStats` only counts files in the package. Check the `source` of a `gitStats` record to see which repository it describes.
+
 #### `defineTemplate`
 
 ```ts
@@ -581,7 +585,7 @@ Build information for a deployed site's `version.json` file: the build date, the
 
 Missing values are `null`, so a build without a git repository or tags still gets every key. If nothing declares a package name or version, `package` itself is `null`. The readme title and folder name are not used as substitutes.
 
-This template only runs `gitStats` and the local sources that can declare a name or version, so it never makes network requests. Unlike a regular scan, it searches upward for the git repository and stops at the first repository root, so you can point it at one package or site in a monorepo.
+This template only runs `gitStats` and the local sources that can declare a name or version, so it never makes network requests. Like any other scan, it [finds the git repository](#getmetadata) above `path` if needed, so you can point it at one package or site in a monorepo.
 
 ```sh
 metascope --template versionJson
