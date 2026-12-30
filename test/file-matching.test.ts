@@ -155,6 +155,58 @@ it('keeps workspace selections separate across phases of overlapping scans', asy
 	}
 })
 
+describe('workspace patterns', () => {
+	it('matches the same nested files as individual patterns across many packages', async () => {
+		const project = await mkdtemp(join(tmpdir(), 'metascope-many-'))
+		try {
+			const workspaces = Array.from({ length: 67 }, (_, index) => `packages/pkg-${index}`)
+			workspaces[1] = '@scope/Some Package'
+			workspaces[2] = 'tools/cli.js'
+			for (const workspace of [...workspaces, 'packages/other', 'tools/cliXjs']) {
+				await mkdir(join(project, workspace, 'Target'), { recursive: true })
+				for (const file of ['Package.json', 'LICENSE.md', 'Target/Info.plist']) {
+					await writeFile(join(project, workspace, file), '')
+				}
+			}
+
+			resetMatchCache()
+			const patterns = ['package.json', '{,un}licen{c,s}e{,.*}', '*/Info.plist']
+			const matches = await getMatches(
+				{ path: project, respectIgnored: false, workspaces },
+				patterns,
+			)
+			const individual = workspaces.flatMap((path) =>
+				patterns.map((pattern) => `${path}/${pattern}`),
+			)
+			expect(matches).toHaveLength(workspaces.length * patterns.length)
+			expect(matches).toEqual(
+				await getMatches({ path: project, respectIgnored: false, workspaces: false }, individual),
+			)
+		} finally {
+			await rm(project, { force: true, recursive: true })
+		}
+	})
+
+	it('does not match a directory named literally after a group of workspaces', async () => {
+		const project = await mkdtemp(join(tmpdir(), 'metascope-braces-'))
+		try {
+			for (const name of ['one', 'two', '{one,two}']) {
+				await mkdir(join(project, name))
+				await writeFile(join(project, name, 'README.md'), '')
+			}
+
+			resetMatchCache()
+			const matches = await getMatches(
+				{ path: project, respectIgnored: false, workspaces: ['one', 'two'] },
+				['README.md'],
+			)
+			expect(matches).toEqual([join(project, 'one/README.md'), join(project, 'two/README.md')])
+		} finally {
+			await rm(project, { force: true, recursive: true })
+		}
+	})
+})
+
 describe('shallow file discovery', () => {
 	let project: string
 	beforeAll(async () => {

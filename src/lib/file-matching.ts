@@ -378,6 +378,40 @@ function matchDepth(patterns: string[]): number {
 	return depth
 }
 
+const LITERAL_WORKSPACE = /^[\w@.\/ \-]+$/v
+
+/**
+ * Let picomatch compile a group of workspace roots into one alternative instead
+ * of testing every file against each workspace separately. Leave glob syntax
+ * and brace ranges in workspace names alone. Picomatch also accepts an exact
+ * string match, so keep individual patterns when a file could literally contain
+ * a generated brace expression.
+ */
+function workspacePrefixes(paths: string[], tree: string[]): string[] {
+	if (paths.length < 2 || tree.some((file) => file.includes('{'))) {
+		return paths
+	}
+
+	const prefixes: string[] = []
+	const batchSize = 64
+	for (let index = 0; index < paths.length; index += batchSize) {
+		const group = paths.slice(index, index + batchSize)
+		// Leave ample room for the file pattern under picomatch's 64 KiB limit.
+		if (
+			group.length > 1 &&
+			group.every(
+				(path) => path.length <= 512 && LITERAL_WORKSPACE.test(path) && !path.includes('..'),
+			)
+		) {
+			prefixes.push(`{${group.join(',')}}`)
+		} else {
+			prefixes.push(...group)
+		}
+	}
+
+	return prefixes
+}
+
 /**
  * Find files matching glob patterns in a directory's file tree.
  *
@@ -401,32 +435,25 @@ export async function getMatches(
 ): Promise<string[]> {
 	const resolved = defu(options, DEFAULT_MATCH_OPTIONS)
 
-	let effectivePatterns: string[]
-
-	if (resolved.recursive) {
-		// Recursive: `**/pattern` covers the root and all workspaces automatically.
-		effectivePatterns = patternsRecursive ?? patterns.map((p) => `**/${p}`)
-	} else {
-		// Non-recursive: Start with the root patterns...
-		effectivePatterns = [...patterns]
-
-		// ...and if workspaces are enabled, append patterns for the root of each workspace.
-		if (resolved.workspaces !== false) {
-			const workspacePaths = getWorkspaces(resolved.path, resolved.workspaces, options.matchCache)
-			for (const workspace of workspacePaths) {
-				// Convert absolute workspace path to a root-relative POSIX path for picomatch
-				const relativeWorkspace = relative(resolved.path, workspace).replaceAll('\\', '/')
-				effectivePatterns.push(...patterns.map((p) => `${relativeWorkspace}/${p}`))
-			}
-		}
+	// Recursive patterns already cover all workspaces.
+	const effectivePatterns = resolved.recursive
+		? (patternsRecursive ?? patterns.map((p) => `**/${p}`))
+		: [...patterns]
+	const workspaces = resolved.recursive
+		? []
+		: getWorkspaces(resolved.path, resolved.workspaces, options.matchCache).map((workspace) =>
+				relative(resolved.path, workspace).replaceAll('\\', '/'),
+			)
+	let depth = matchDepth(effectivePatterns)
+	if (workspaces.length > 0) {
+		depth = depth === 0 && matchDepth(workspaces) === 0 ? 1 : Infinity
 	}
 
-	const tree = await requestTree(
-		resolved.path,
-		resolved.respectIgnored,
-		matchDepth(effectivePatterns),
-		options.matchCache,
-	)
+	const tree = await requestTree(resolved.path, resolved.respectIgnored, depth, options.matchCache)
+	for (const prefix of workspacePrefixes(workspaces, tree)) {
+		effectivePatterns.push(...patterns.map((p) => `${prefix}/${p}`))
+	}
+
 	const isMatch = picomatch(effectivePatterns, { nocase: true })
 	const results: string[] = []
 
