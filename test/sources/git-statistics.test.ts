@@ -1,13 +1,19 @@
+import type * as Tinyexec from 'tinyexec'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { exec } from 'tinyexec'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetMatchCache } from '../../src/lib/file-matching'
 import { getMetadata } from '../../src/lib/metadata'
-import { gitStatsSource } from '../../src/lib/sources/git-stats'
+import { gitStatsSource, gitVersionSource } from '../../src/lib/sources/git-stats'
 import { firstOf } from '../../src/lib/utilities/template-helpers'
+
+vi.mock('tinyexec', async (original) => {
+	const actual = await original<typeof Tinyexec>()
+	return { ...actual, exec: vi.fn(actual.exec) }
+})
 
 const context = { options: { path: resolve('.') } }
 const nonEmptyBranch = /\S/v
@@ -127,6 +133,30 @@ describe('git statistics source', () => {
 			expect(version.git.commit).toBeNull()
 			expect(version.git.commitDate).toBeNull()
 			expect(version.git.tag).toBeNull()
+		})
+
+		it.each([
+			{ name: 'version', source: gitVersionSource },
+			{ name: 'statistics', source: gitStatsSource },
+		])('waits for running Git commands before reporting a $name error', async ({ source }) => {
+			// Fail immediately so the other children are still running, even on fast hosts.
+			const failure = new Error('Git command failed')
+			const commands = vi
+				.mocked(exec)
+				.mockClear()
+				.mockImplementationOnce(() => {
+					throw failure
+				})
+			try {
+				await expect(source.parse(root, { options: { path: root } })).rejects.toBe(failure)
+				const children = commands.mock.results.filter((result) => result.type === 'return')
+				expect(children.length).toBeGreaterThan(0)
+				for (const child of children) {
+					expect(child.value.exitCode).toBeDefined()
+				}
+			} finally {
+				commands.mockRestore()
+			}
 		})
 
 		it('should report a repository without commits', async () => {
