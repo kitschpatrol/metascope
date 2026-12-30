@@ -15,19 +15,9 @@ minimumReleaseAgeExclude:
   - '@kitschpatrol/stylelint-config@8.16.0'
   - '@kitschpatrol/typescript-config@8.16.0'
   - '@stylistic/eslint-plugin@6.1.2'
-  - '@typescript-eslint/eslint-plugin@8.79.0'
-  - '@typescript-eslint/parser@8.79.0'
-  - '@typescript-eslint/project-service@8.79.0'
-  - '@typescript-eslint/scope-manager@8.79.0'
-  - '@typescript-eslint/tsconfig-utils@8.79.0'
-  - '@typescript-eslint/type-utils@8.79.0'
-  - '@typescript-eslint/types@8.79.0'
-  - '@typescript-eslint/typescript-estree@8.79.0'
-  - '@typescript-eslint/utils@8.79.0'
-  - '@typescript-eslint/visitor-keys@8.79.0'
   - '@vitest/eslint-plugin@1.6.30'
   - eslint-plugin-jsdoc@65.11.0
-  - lognow@0.9.0
+  - lognow@0.9.1
   - magicast@0.6.1
 overrides:
   # Fix GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Remove when the parent accepts the patched major.
