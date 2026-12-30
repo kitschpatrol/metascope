@@ -14,7 +14,14 @@ import { log } from './log'
 
 // ─── Caches ─────────────────────────────────────────────────────────
 
-type FileTree = { depth: number; files: Promise<string[]> }
+type FileTree = {
+	byName?: Map<string, string[]>
+	depth: number
+	files: Promise<string[]>
+	namesIndexed?: boolean
+	root?: string[]
+	shallow?: string[]
+}
 type IgnoreRules = { files: Set<string>; patterns: string[] }
 
 /** One extraction's shared discovery results, including work still in flight. */
@@ -175,7 +182,7 @@ async function buildShallowTree(
 	await setImmediate()
 	const deeper = cache.trees.get(key)
 	if (deeper && deeper.depth > depth) {
-		return deeper.files
+		return filesAtDepth(deeper, depth)
 	}
 
 	const files = await glob('**', {
@@ -198,24 +205,45 @@ async function buildShallowTree(
 	return files.filter((file) => !ignore.files.has(file) && !isIgnored(file))
 }
 
-async function requestTree(
+/**
+ * A recursive walk can serve many manifest sources. Restrict it once per
+ * requested depth so root patterns never have to test every nested file.
+ */
+async function filesAtDepth(tree: FileTree, depth: number): Promise<string[]> {
+	const files = await tree.files
+	if (depth === tree.depth) {
+		return files
+	}
+
+	if (depth === 0) {
+		tree.root ??= files.filter((file) => !file.includes('/'))
+		return tree.root
+	}
+
+	// Depth 1 includes files in the root and its immediate children.
+	tree.shallow ??= files.filter((file) => file.indexOf('/') === file.lastIndexOf('/'))
+	return tree.shallow
+}
+
+function requestTree(
 	path: string,
 	respectIgnored: boolean,
 	depth: number,
 	cache = defaultCache,
-): Promise<string[]> {
+): FileTree {
 	const key = `${path}\0${respectIgnored ? '1' : '0'}`
 	const cached = cache.trees.get(key)
 	if (cached && cached.depth >= depth) {
-		return cached.files
+		return cached
 	}
 
 	const files =
 		depth === Infinity
 			? buildTree(path, respectIgnored, cache)
 			: buildShallowTree(path, respectIgnored, depth, key, cache)
-	cache.trees.set(key, { depth, files })
-	return files
+	const tree = { depth, files }
+	cache.trees.set(key, tree)
+	return tree
 }
 
 /**
@@ -230,7 +258,7 @@ export async function getTree(
 	respectIgnored: boolean,
 	cache?: MatchCache,
 ): Promise<string[]> {
-	return requestTree(path, respectIgnored, Infinity, cache)
+	return requestTree(path, respectIgnored, Infinity, cache).files
 }
 
 // ─── Workspaces ─────────────────────────────────────────────────────
@@ -372,6 +400,31 @@ const DEFAULT_MATCH_OPTIONS: Required<Omit<MatchOptions, 'matchCache'>> = {
 // Only bound simple patterns. In particular, negation, ** and
 // character classes can match paths deeper than the visible separators.
 const SHALLOW_PATTERN = /^[\w.*,\{\}\-]+(?:\/[\w.*,\{\}\-]+)?$/v
+const RECURSIVE_FILENAME = /^\*\*\/([\w.\-]+)$/v
+
+/**
+ * Collect recursive filename requests while the walk is in flight. Index only
+ * those names, then let picomatch check hidden paths and other matching rules
+ * on the candidates. Later requests can still use the tree.
+ */
+async function filesByName(tree: FileTree, name: string): Promise<string[]> {
+	tree.byName ??= new Map()
+	if (!tree.namesIndexed && !tree.byName.has(name)) {
+		tree.byName.set(name, [])
+	}
+
+	const files = await tree.files
+	if (!tree.namesIndexed && tree.byName.size > 1) {
+		for (const file of files) {
+			const basename = file.slice(file.lastIndexOf('/') + 1).toLowerCase()
+			tree.byName.get(basename)?.push(file)
+		}
+
+		tree.namesIndexed = true
+	}
+
+	return tree.namesIndexed ? (tree.byName.get(name) ?? files) : files
+}
 
 function matchDepth(patterns: string[]): number {
 	let depth = 0
@@ -455,16 +508,23 @@ export async function getMatches(
 		depth = depth === 0 && matchDepth(workspaces) === 0 ? 1 : Infinity
 	}
 
-	const tree = await requestTree(resolved.path, resolved.respectIgnored, depth, options.matchCache)
-	for (const prefix of workspacePrefixes(workspaces, tree)) {
+	const tree = requestTree(resolved.path, resolved.respectIgnored, depth, options.matchCache)
+	const name =
+		effectivePatterns.length === 1 && workspaces.length === 0
+			? RECURSIVE_FILENAME.exec(effectivePatterns[0]!)?.[1]
+			: undefined
+	const files =
+		name === undefined
+			? await filesAtDepth(tree, depth)
+			: await filesByName(tree, name.toLowerCase())
+	for (const prefix of workspacePrefixes(workspaces, files)) {
 		effectivePatterns.push(...patterns.map((p) => `${prefix}/${p}`))
 	}
 
 	const isMatch = picomatch(effectivePatterns, { nocase: true })
 	const results: string[] = []
 
-	// Iterate over the single, fully-cached master tree
-	for (const filePath of tree) {
+	for (const filePath of files) {
 		if (isMatch(filePath)) {
 			results.push(resolve(resolved.path, filePath))
 		}

@@ -124,6 +124,27 @@ describe('file tree laziness', () => {
 		expect(await getMatches({ path: project }, ['**/package.json'])).toHaveLength(2)
 		expect(treeWalks).toEqual([0, undefined])
 	})
+
+	it('shares recursive filename searches and preserves later glob and depth queries', async () => {
+		const options = { path: project, recursive: true }
+		const [packages, plistFiles, missing] = await Promise.all([
+			getMatches(options, ['PACKAGE.json']),
+			getMatches(options, ['info.PLIST']),
+			getMatches(options, ['Cargo.toml']),
+		])
+		expect(packages).toEqual([
+			join(project, 'package.json'),
+			join(project, 'Target/nested/package.json'),
+		])
+		expect(plistFiles).toEqual([join(project, 'Target/Info.plist')])
+		expect(missing).toEqual([])
+		expect(await getMatches(options, ['README.md'])).toEqual([join(project, 'readme.md')])
+		expect(await getMatches(options, ['*.json'])).toEqual(packages)
+		expect(await getMatches({ path: project }, ['*.json'])).toEqual([packages[0]])
+		expect(await getMatches({ path: project }, ['*/*.plist'])).toEqual(plistFiles)
+		expect(await getTree(project, true)).toHaveLength(4)
+		expect(treeWalks).toEqual([undefined])
+	})
 })
 
 it('keeps workspace selections separate across phases of overlapping scans', async () => {
