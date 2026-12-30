@@ -442,7 +442,9 @@ describe('all-sources fixture', () => {
 	// ── Git sources ────────────────────────────────────────
 
 	it('should extract git sources from the repository that contains the fixture', async () => {
-		expect(firstOf(result.gitConfig)?.source).toBe(resolve('.git/config'))
-		expect(firstOf(result.gitStats)?.source).toBe(resolve('.'))
+		// Reported paths always use forward slashes, even on Windows
+		const repository = resolve('.').replaceAll('\\', '/')
+		expect(firstOf(result.gitConfig)?.source).toBe(`${repository}/.git/config`)
+		expect(firstOf(result.gitStats)?.source).toBe(repository)
 	})
 })
