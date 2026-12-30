@@ -13,6 +13,34 @@ Generate and compare baselines on the same machine and Node.js version, with
 other CPU-intensive tasks stopped. Results from the previous Vitest 4 format
 must be regenerated.
 
+## Comparing builds under variable load
+
+For a local before-and-after comparison, save a build of the original revision in
+an ignored directory. Rebuild after making changes, using the same Node.js version
+and dependencies for both builds.
+
+```sh
+pnpm build
+mkdir -p .vitest/reference
+cp -R dist .vitest/reference/
+# Make changes, then rebuild.
+pnpm build
+pnpm bench:compare .vitest/reference/dist
+```
+
+The command warms up both builds and times offline scans of the same directories,
+alternating which build runs first. It checks each pair's results for equality
+after clearing the scan timestamp and duration. Keep the checkout unchanged during
+the run. The table shows median times and the median of the paired speedups.
+A speedup above 1× favors the current build. Relative MAD is the median absolute
+deviation of those speedups divided by their median.
+
+The tests already run serially. Throttling a process can limit CPU use, but other
+processes can still compete for CPU and disk. Pairing reduces the effect of load
+that changes slowly. If the variation is large relative to the change, repeat on
+a quieter host or increase the number of pairs, for example with
+`pnpm bench:compare .vitest/reference/dist 30`.
+
 ## License matching
 
 Run `pnpm bench:licenses` for the deterministic license mutation benchmark. It compares the compact matcher with the frozen results from the previous full-text matcher in `license-matching-baseline.json`. Input hashes prevent silently comparing different cases; this baseline is intentionally not overwritten by the benchmark.
