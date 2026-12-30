@@ -1,5 +1,4 @@
 import type { Language, LanguageInfo } from '@kitschpatrol/tokei'
-import { tokei } from '@kitschpatrol/tokei'
 import type { OneOrMany, SourceContext, SourceRecord } from '../source'
 import { getWorkspaces } from '../file-matching'
 import { log } from '../log'
@@ -22,6 +21,7 @@ async function getStatistics(
 	directory: string,
 	options: SourceContext['options'],
 ): Promise<SourceRecord<CodeStatsFields>> {
+	const { tokei } = await import('@kitschpatrol/tokei')
 	const results = await tokei({
 		include: [directory],
 		noIgnore: !options.respectIgnored,

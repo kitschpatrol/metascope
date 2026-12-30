@@ -1,5 +1,4 @@
 import { coerce, diff } from 'semver'
-import { updates } from 'updates'
 import { z } from 'zod'
 import type { OneOrMany, SourceRecord } from '../source'
 import { log } from '../log'
@@ -170,6 +169,7 @@ export const dependencyUpdatesSource = defineSource<'dependencyUpdates'>({
 
 		// Thanks to @silverwind for implementing the API version of this tool
 		// https://github.com/silverwind/updates/issues/122
+		const { updates } = await import('updates')
 		const result = await updates({
 			files: [input],
 			json: true,

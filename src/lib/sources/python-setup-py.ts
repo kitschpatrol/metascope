@@ -5,7 +5,6 @@ import { resolve } from 'node:path'
 import { z } from 'zod'
 import type { OneOrMany, SourceRecord } from '../source.js'
 import { getMatches } from '../file-matching.js'
-import { parseSetupPy } from '../parsers/setup-py-parser'
 import { defineSource } from '../source.js'
 import { nonEmptyString, optionalUrl, stringArray } from '../utilities/schema-primitives.js'
 
@@ -41,6 +40,7 @@ export type PythonSetupPyData = OneOrMany<SourceRecord<SetupPyData>> | undefined
 
 /** Parse setup.py content and validate through the Zod schema. */
 export async function parse(content: string): Promise<SetupPyData> {
+	const { parseSetupPy } = await import('../parsers/setup-py-parser')
 	const data = await parseSetupPy(content)
 	return setupPyDataSchema.parse(data)
 }

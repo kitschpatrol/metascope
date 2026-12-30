@@ -1,5 +1,4 @@
 import is from '@sindresorhus/is'
-import packageJson from 'package-json'
 import { z } from 'zod'
 import type { OneOrMany, SourceRecord } from '../source'
 import { log } from '../log'
@@ -82,6 +81,7 @@ export const nodeNpmRegistrySource = defineSource<'nodeNpmRegistry'>({
 			await Promise.all([
 				(async () => {
 					try {
+						const { default: packageJson } = await import('package-json')
 						return await packageJson(name, { fullMetadata: true })
 					} catch {
 						// Return undefined if package metadata lookup fails
