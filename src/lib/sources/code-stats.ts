@@ -51,7 +51,11 @@ export const codeStatsSource = defineSource<'codeStats'>({
 	async discover(context) {
 		return [
 			context.options.path,
-			...getWorkspaces(context.options.path, context.options.workspaces),
+			...getWorkspaces(
+				context.options.path,
+				context.options.workspaces,
+				context.options.matchCache,
+			),
 		]
 	},
 	key: 'codeStats',

@@ -1,3 +1,4 @@
+import type { MatchCache } from './file-matching'
 import type { GetMetadataBaseOptions, MetadataContext, SourceName } from './metadata-types'
 import type { RemoteRepositoryInfo } from './remote-repository'
 import type { FileSizeCache } from './utilities/file-sizes'
@@ -23,7 +24,7 @@ export type SourceContext = {
 	 * `defineSource`. When scanning a remote repository, `options.path` is the
 	 * local path of the cached clone.
 	 */
-	options: GetMetadataBaseOptions
+	options: GetMetadataBaseOptions & { matchCache?: MatchCache }
 	/** Set when the scan targets a remote repository URL. */
 	remote?: RemoteRepositoryInfo
 }

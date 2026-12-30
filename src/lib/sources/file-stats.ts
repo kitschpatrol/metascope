@@ -27,7 +27,11 @@ export const fileStatsSource = defineSource<'fileStats'>({
 	async discover(context) {
 		return [
 			context.options.path,
-			...getWorkspaces(context.options.path, context.options.workspaces),
+			...getWorkspaces(
+				context.options.path,
+				context.options.workspaces,
+				context.options.matchCache,
+			),
 		]
 	},
 	key: 'fileStats',
@@ -35,7 +39,11 @@ export const fileStatsSource = defineSource<'fileStats'>({
 		log.debug('Extracting file statistics metadata...')
 
 		// Counts and byte totals don't need getMatches' depth and name sort.
-		const tree = await getTree(input, context.options.respectIgnored ?? true)
+		const tree = await getTree(
+			input,
+			context.options.respectIgnored ?? true,
+			context.options.matchCache,
+		)
 		const files: string[] = []
 		const uniqueDirectories = new Set<string>()
 		for (const entry of tree) {
