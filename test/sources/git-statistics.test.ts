@@ -107,9 +107,26 @@ describe('git statistics source', () => {
 			expect(tagged.branch).toBe('main')
 			expect(tagged.tag).toBe('main')
 
+			// Git status reports this valid branch name just like a detached HEAD.
+			await git(root, 'checkout', '-q', '-b', '(detached)')
+			const namedDetached = await compareVersion()
+			expect(namedDetached.branch).toBe('HEAD')
+
 			await git(root, 'checkout', '--detach', '-q', 'HEAD')
 			const detached = await compareVersion()
 			expect(detached.branch).toBe('HEAD')
+		})
+
+		it('omits Git data from the version when the index is corrupt', async () => {
+			await commit(root)
+			await git(root, 'tag', 'v1.0.0')
+			await writeFile(join(root, '.git', 'index'), 'invalid')
+
+			const version = await getMetadata({ offline: true, path: root, template: 'versionJson' })
+			expect(version.git.branch).toBeNull()
+			expect(version.git.commit).toBeNull()
+			expect(version.git.commitDate).toBeNull()
+			expect(version.git.tag).toBeNull()
 		})
 
 		it('should report a repository without commits', async () => {

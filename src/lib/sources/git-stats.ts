@@ -12,7 +12,6 @@ const LEADING_V_REGEX = /^v/v
 const SEGMENT_NUMBER_REGEX = /^\D*(\d+)/v
 const AHEAD_BEHIND_REGEX = /^\+(\d+) -(\d+)$/v
 const DETACHED_HEAD_REGEX = /^\((?:HEAD )?detached (?:at|from) (\S+)\)$/v
-const TRAILING_NEWLINE_REGEX = /\r?\n$/v
 const GITLINK_MODE = '160000'
 
 export type GitStatsInfo = {
@@ -177,12 +176,14 @@ async function getDetachedHeadName(cwd: string): Promise<string | undefined> {
  * Upstream counts are absent when the upstream ref is missing locally, e.g.
  * deleted on the remote and pruned, or when HEAD has no commits.
  */
-async function getStatus(cwd: string): Promise<StatusInfo> {
+async function getStatus(cwd: string, mode: 'branch' | 'full' = 'full'): Promise<StatusInfo> {
 	const output = await git(cwd, [
 		'status',
 		'--porcelain=v2',
 		'--branch',
-		'--untracked-files=all',
+		// The version template needs the branch and a readable index, but
+		// doesn't use the file count. Avoid walking untracked directories.
+		mode === 'branch' ? '--untracked-files=no' : '--untracked-files=all',
 		'-z',
 	])
 
@@ -613,45 +614,18 @@ export const gitStatsSource = defineSource<'gitStats'>({
 	phase: 1,
 })
 
-/**
- * Read the branch without inspecting the index or the working tree. The full
- * ref avoids ambiguity between a tag and a branch with the same name.
- */
-async function getVersionBranch(
-	cwd: string,
-): Promise<Pick<GitStatsInfo, 'branchCurrent' | 'isDetached'>> {
-	const { exitCode, stdout } = await exec('git', ['symbolic-ref', '--quiet', 'HEAD'], {
-		nodeOptions: { cwd, stdio: ['ignore', 'pipe', 'ignore'] },
-	})
-	if (exitCode === 1) {
-		// Detached HEAD. The template always renders this as "HEAD".
-		return { isDetached: true }
-	}
-
-	const prefix = 'refs/heads/'
-	if (exitCode === 0 && stdout.startsWith(prefix)) {
-		return {
-			branchCurrent: stdout.slice(prefix.length).replace(TRAILING_NEWLINE_REGEX, ''),
-			isDetached: false,
-		}
-	}
-
-	// Preserve status handling for unusual refs and repository errors.
-	const { branchCurrent, isDetached } = await getStatus(cwd)
-	return { branchCurrent, isDetached }
-}
-
 /** The subset of gitStats read by the built-in versionJson template. */
 export const gitVersionSource = defineSource<'gitStats'>({
 	discover: gitStatsSource.discover,
 	key: 'gitStats',
 	async parse(input) {
-		const [branch, commit, tagNameNearest] = await Promise.all([
-			getVersionBranch(input),
+		// Share gitStats' interpretation of detached HEAD and index failures.
+		const [{ branchCurrent, isDetached }, commit, tagNameNearest] = await Promise.all([
+			getStatus(input, 'branch'),
 			getHeadCommit(input),
 			getNearestTag(input),
 		])
-		return { data: { ...branch, ...commit, tagNameNearest }, source: input }
+		return { data: { branchCurrent, isDetached, ...commit, tagNameNearest }, source: input }
 	},
 	phase: gitStatsSource.phase,
 })
