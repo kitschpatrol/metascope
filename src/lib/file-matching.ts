@@ -1,7 +1,6 @@
 import type { Stats } from 'node:fs'
 import is from '@sindresorhus/is'
 import { defu } from 'defu'
-import { findWorkspaces } from 'find-workspaces'
 import { existsSync, readFileSync } from 'node:fs'
 import { opendir, stat } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
@@ -9,7 +8,6 @@ import { setImmediate } from 'node:timers/promises'
 import picomatch from 'picomatch'
 import { exec } from 'tinyexec'
 import { escapePath, glob } from 'tinyglobby'
-import { parse as parseYaml } from 'yaml'
 import { log } from './log'
 
 // ─── Caches ─────────────────────────────────────────────────────────
@@ -29,7 +27,7 @@ export class MatchCache {
 	readonly ignores = new Map<string, Promise<IgnoreRules>>()
 	readonly repositories = new WeakMap<MatchOptions, Promise<string[]>>()
 	readonly trees = new Map<string, FileTree>()
-	readonly workspaces = new Map<string, string[]>()
+	readonly workspaces = new Map<string, Promise<string[]>>()
 }
 
 // Standalone source calls and benchmarks can also share a tree.
@@ -399,8 +397,14 @@ function readConfigFile(filePath: string, parse: (text: string) => unknown): unk
  * `find-workspaces`, and repos that also declare package.json workspaces keep
  * the `find-workspaces` result.
  */
-function hasSettingsOnlyPnpmWorkspace(directory: string): boolean {
-	const pnpmWorkspace = readConfigFile(join(directory, 'pnpm-workspace.yaml'), parseYaml)
+async function hasSettingsOnlyPnpmWorkspace(directory: string): Promise<boolean> {
+	const pnpmWorkspacePath = join(directory, 'pnpm-workspace.yaml')
+	if (!existsSync(pnpmWorkspacePath)) {
+		return false
+	}
+
+	const { parse } = await import('yaml')
+	const pnpmWorkspace = readConfigFile(pnpmWorkspacePath, parse)
 	if (
 		pnpmWorkspace === undefined ||
 		(is.plainObject(pnpmWorkspace) && is.array(pnpmWorkspace.packages, is.string))
@@ -421,6 +425,26 @@ function hasSettingsOnlyPnpmWorkspace(directory: string): boolean {
 	return !declaresPackageWorkspaces
 }
 
+async function findWorkspaceLocations(
+	directory: string,
+	workspaces: string[] | true,
+): Promise<string[]> {
+	if (workspaces !== true) {
+		return validateWorkspaces(directory, workspaces)
+	}
+
+	if (await hasSettingsOnlyPnpmWorkspace(directory)) {
+		return []
+	}
+
+	const { findWorkspaces } = await import('find-workspaces')
+	const found = findWorkspaces(directory, { stopDir: dirname(directory) }) ?? []
+	return validateWorkspaces(
+		directory,
+		found.map((workspace) => workspace.location),
+	)
+}
+
 /**
  * Get workspace locations for a directory, memoized by directory path. Returns
  * all found workspace location paths as absolute paths.
@@ -433,11 +457,11 @@ function hasSettingsOnlyPnpmWorkspace(directory: string): boolean {
  *   for a manual list
  * @param cache - Shared discovery results for this scan
  */
-export function getWorkspaces(
+export async function getWorkspaces(
 	directory: string,
 	workspaces: boolean | string[] = true,
 	cache = defaultCache,
-): string[] {
+): Promise<string[]> {
 	// User opts out
 	if (workspaces === false) {
 		return []
@@ -445,17 +469,7 @@ export function getWorkspaces(
 
 	let locations = cache.workspaces.get(directory)
 	if (!locations) {
-		let candidates: unknown[] = []
-		if (workspaces !== true) {
-			candidates = workspaces
-		} else if (!hasSettingsOnlyPnpmWorkspace(directory)) {
-			candidates =
-				findWorkspaces(directory, { stopDir: dirname(directory) })?.map(
-					(value) => value.location,
-				) ?? []
-		}
-
-		locations = validateWorkspaces(directory, candidates)
+		locations = findWorkspaceLocations(directory, workspaces)
 		cache.workspaces.set(directory, locations)
 	}
 
@@ -489,13 +503,13 @@ function crossesRepository(root: string, workspace: string): boolean {
  * tree. Keep each path relative to its workspace so a hidden parent doesn't
  * hide files in the workspace's own totals.
  */
-export function cacheWorkspaceTrees(
+export async function cacheWorkspaceTrees(
 	root: string,
 	tree: string[],
 	respectIgnored: boolean,
 	cache: MatchCache,
-): void {
-	const workspaces = cache.workspaces.get(root)
+): Promise<void> {
+	const workspaces = await cache.workspaces.get(root)
 	if (
 		!workspaces ||
 		workspaces.length === 0 ||
@@ -657,11 +671,12 @@ export async function getMatches(
 	const effectivePatterns = resolved.recursive
 		? (patternsRecursive ?? patterns.map((p) => `**/${p}`))
 		: [...patterns]
-	const workspaces = resolved.recursive
+	const locations = resolved.recursive
 		? []
-		: getWorkspaces(resolved.path, resolved.workspaces, options.matchCache).map((workspace) =>
-				relative(resolved.path, workspace).replaceAll('\\', '/'),
-			)
+		: await getWorkspaces(resolved.path, resolved.workspaces, options.matchCache)
+	const workspaces = locations.map((workspace) =>
+		relative(resolved.path, workspace).replaceAll('\\', '/'),
+	)
 	let depth = matchDepth(effectivePatterns)
 	if (workspaces.length > 0) {
 		depth = depth === 0 && matchDepth(workspaces) === 0 ? 1 : Infinity
@@ -769,7 +784,10 @@ async function findRepositoriesWithin(options: MatchOptions): Promise<string[]> 
 		const directories =
 			resolved.workspaces === false
 				? [resolved.path]
-				: [resolved.path, ...getWorkspaces(resolved.path, resolved.workspaces, options.matchCache)]
+				: [
+						resolved.path,
+						...(await getWorkspaces(resolved.path, resolved.workspaces, options.matchCache)),
+					]
 		candidates = directories.map((directory) => resolve(directory, GIT_ENTRY))
 	}
 
