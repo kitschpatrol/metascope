@@ -12,6 +12,7 @@ import {
 	sourceNames,
 	templates,
 } from '../lib'
+import * as library from '../lib'
 import { isKeyOfTemplate } from '../lib/templates'
 
 const cliCommandName = Object.keys(bin).at(0)!
@@ -152,7 +153,8 @@ export async function run(): Promise<void> {
 						// Load file
 						try {
 							const { createJiti } = await import('jiti')
-							const jiti = createJiti(import.meta.url)
+							// Templates can import metascope without a copy installed near them.
+							const jiti = createJiti(import.meta.url, { virtualModules: { [name]: library } })
 							const templateModule: unknown = await jiti.import(resolve(argv.template))
 							if (
 								typeof templateModule === 'object' &&
