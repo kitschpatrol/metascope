@@ -33,7 +33,8 @@ export default defineConfig([
 		],
 		deps: {
 			alwaysBundle: /.+/v,
-			neverBundle: ['@kitschpatrol/tokei', 'electron'],
+			// Jiti loads its Babel transform from a file in its own package.
+			neverBundle: ['@kitschpatrol/tokei', 'electron', 'jiti'],
 			onlyBundle: false,
 		},
 		dts: false,

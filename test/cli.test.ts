@@ -1,0 +1,65 @@
+import { existsSync } from 'node:fs'
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { exec } from 'tinyexec'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { run } from '../src/bin/command'
+
+const builtCli = resolve('dist/bin/cli.js')
+const originalDirectory = process.cwd()
+
+const template = `
+type Context = { nodePackageJson?: { data: { name: string } } }
+export default (context: Context): { custom?: string } => ({
+	custom: context.nodePackageJson?.data.name,
+})
+`
+
+let project: string
+
+/** Run the command in this process and parse what it prints. */
+async function runCommand(...commandArguments: string[]): Promise<unknown> {
+	vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'metascope', ...commandArguments])
+	const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+	await run()
+	return JSON.parse(write.mock.calls.map(([chunk]) => String(chunk)).join(''))
+}
+
+beforeEach(async () => {
+	project = await realpath(await mkdtemp(join(tmpdir(), 'metascope-cli-')))
+	await exec('git', ['init', '-q'], { nodeOptions: { cwd: project }, throwOnError: true })
+	await Promise.all([
+		writeFile(join(project, 'package.json'), '{ "name": "demo", "version": "1.0.0" }'),
+		writeFile(join(project, 'my-template.ts'), template),
+	])
+})
+
+afterEach(async () => {
+	vi.restoreAllMocks()
+	process.chdir(originalDirectory)
+	await rm(project, { force: true, recursive: true })
+})
+
+describe('command', () => {
+	it.each(['./my-template.ts', 'my-template.ts'])(
+		'should load %s from the working directory',
+		async (path) => {
+			process.chdir(project)
+			expect(await runCommand('--offline', '--template', path)).toEqual({ custom: 'demo' })
+		},
+	)
+})
+
+// Bundling can drop the command or files that jiti loads at runtime, which
+// only shows up in a build. CI builds before it runs the tests.
+describe.skipIf(!existsSync(builtCli))('built CLI', () => {
+	it('should load a TypeScript template', async () => {
+		const { stdout } = await exec(
+			process.execPath,
+			[builtCli, '--offline', '--template', './my-template.ts'],
+			{ nodeOptions: { cwd: project }, throwOnError: true },
+		)
+		expect(JSON.parse(stdout)).toEqual({ custom: 'demo' })
+	})
+})

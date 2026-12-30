@@ -1,4 +1,5 @@
 import { createLogger } from 'lognow'
+import { resolve } from 'node:path'
 import { kebabCase } from 'string-ts'
 import yargs from 'yargs'
 import { hideBin } from 'yargs/helpers'
@@ -151,7 +152,7 @@ export async function run(): Promise<void> {
 						try {
 							const { createJiti } = await import('jiti')
 							const jiti = createJiti(import.meta.url)
-							const templateModule: unknown = await jiti.import(argv.template)
+							const templateModule: unknown = await jiti.import(resolve(argv.template))
 							if (
 								typeof templateModule === 'object' &&
 								templateModule !== null &&
