@@ -97,7 +97,7 @@ describe('file tree laziness', () => {
 		expect(treeWalks).toEqual([0])
 	})
 
-	it('should use the deepest walk that concurrent sources need', async () => {
+	it('should share a root listing between concurrent root and first-level searches', async () => {
 		const options = { path: project }
 		const [manifest, plist] = await Promise.all([
 			getMatches(options, ['package.json']),
@@ -105,7 +105,8 @@ describe('file tree laziness', () => {
 		])
 		expect(manifest).toEqual([join(project, 'package.json')])
 		expect(plist).toEqual([join(project, 'Target', 'Info.plist')])
-		expect(treeWalks).toEqual([1])
+		// The bounded scan reads the children of each root directory separately.
+		expect(treeWalks).toEqual([0])
 	})
 
 	it('should share the recursive walk when file statistics need the whole tree', async () => {
@@ -335,12 +336,15 @@ describe('shallow file discovery', () => {
 		await writeFile(join(project, '.gitignore'), '*.json\nvendor/\n*.plist\n')
 		await mkdir(join(project, 'vendor'))
 		await mkdir(join(project, 'Target'))
+		const lineSeparator = '\u{2028}'
 		for (const file of [
 			'-ignored.json',
 			'ignored[1].json',
 			'Package.json',
 			'README.MD',
 			'vendor/README.md',
+			// A line separator matches README.* but is skipped by the tree's ** glob.
+			`Target/README.line${lineSeparator}break`,
 			'Target/Info.plist',
 			'Target/Test-Info.plist',
 		]) {
@@ -380,6 +384,44 @@ describe('shallow file discovery', () => {
 		expect(tree).not.toContain('vendor/README.md')
 		expect(treeIgnores).toHaveBeenCalledWith(expect.arrayContaining(['vendor/**']))
 		expect(treeIgnores).not.toHaveBeenCalledWith(expect.arrayContaining(['-ignored.json']))
+	})
+
+	it('prunes wide ignored directories and keeps all visible first-level matches', async () => {
+		const root = await mkdtemp(join(tmpdir(), 'metascope-wide-'))
+		try {
+			await git(root, 'init', '-q', '-b', 'main')
+			await writeFile(join(root, '.gitignore'), 'build/\n')
+			await mkdir(join(root, 'build'))
+			await mkdir(join(root, 'App'))
+			await writeFile(join(root, 'App/Info.plist'), '')
+			// Exceed the bounded scan without relying on host-dependent timings.
+			for (let index = 0; index < 300; index++) {
+				await writeFile(join(root, `build/${index}-Info.plist`), '')
+			}
+
+			const options = { path: root, workspaces: false }
+			const patterns = ['*/*.plist']
+			resetMatchCache()
+			treeWalks.length = 0
+			expect(await getMatches(options, patterns)).toEqual([join(root, 'App/Info.plist')])
+			expect(treeWalks).toEqual([0])
+
+			// A force-added file prevents Git from pruning the whole directory.
+			await git(root, 'add', '-f', 'build/299-Info.plist')
+			resetMatchCache()
+			treeWalks.length = 0
+			expect(await getMatches(options, patterns)).toEqual([
+				join(root, 'App/Info.plist'),
+				join(root, 'build/299-Info.plist'),
+			])
+			expect(treeWalks).toEqual([0, 1])
+
+			await writeFile(join(root, '.gitignore'), '!build/\n!build/*.plist\n')
+			resetMatchCache()
+			expect(await getMatches(options, patterns)).toHaveLength(301)
+		} finally {
+			await rm(root, { force: true, recursive: true })
+		}
 	})
 
 	it.each([true, false])(

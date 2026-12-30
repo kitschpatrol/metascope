@@ -37,8 +37,13 @@ of the paired speedups.
 The three “Many” cases use a temporary Git repository with 32 workspaces,
 512 source files and 512 ignored logs. The manifest case disables ignore
 processing to isolate pattern matching. The other two exercise Git exclusions
-and file statistics. Both builds scan the same fixture, and setup and cleanup
-are outside the measurements.
+and file statistics.
+
+The two “Ignored build” cases scan another temporary Git repository with 20,000
+files directly inside an ignored `build/` directory. Both templates look for
+Xcode files one level below the root, which can make these scans sensitive to
+the size of ignored directories. Both builds scan the same fixtures, with setup
+and cleanup outside the measurements.
 
 A speedup above 1× favors the current build. Relative MAD is the median absolute
 deviation of those speedups divided by their median.

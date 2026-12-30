@@ -3,7 +3,7 @@ import is from '@sindresorhus/is'
 import { defu } from 'defu'
 import { findWorkspaces } from 'find-workspaces'
 import { existsSync, readFileSync } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { opendir, stat } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { setImmediate } from 'node:timers/promises'
 import picomatch from 'picomatch'
@@ -59,7 +59,12 @@ const DEFAULT_IGNORE = [
 // is project metadata. Git-backed sources locate repositories via
 // `getGitConfigs` and `getGitRepositories` instead of the tree.
 const GIT_INTERNALS_IGNORE = '**/.git/**'
+const MAX_LITERAL_PATHS = 1000
+const MAX_SHALLOW_DIRECTORIES = 32
+const MAX_DIRECTORY_ENTRIES = 2048
+const MAX_CHILD_FILES = 64
 const LITERAL_PATH = /^[\w@.\/ \-]+$/v
+const isTreeFile = picomatch('**', { dot: true, ignore: GIT_INTERNALS_IGNORE, posix: true })
 
 /**
  * Rules for paths excluded from the file tree: git-ignored paths when
@@ -69,7 +74,7 @@ const LITERAL_PATH = /^[\w@.\/ \-]+$/v
 async function readIgnoreRules(
 	path: string,
 	respectIgnored: boolean,
-	files?: string[],
+	paths?: string[],
 ): Promise<IgnoreRules> {
 	const ignoredFiles = new Set<string>()
 	if (!respectIgnored) {
@@ -90,7 +95,7 @@ async function readIgnoreRules(
 		// If Git already has global settings for pathspecs, keep the
 		// unrestricted query to avoid conflicts with --literal-pathspecs.
 		if (
-			files &&
+			paths &&
 			process.env.GIT_GLOB_PATHSPECS === undefined &&
 			process.env.GIT_ICASE_PATHSPECS === undefined &&
 			process.env.GIT_NOGLOB_PATHSPECS === undefined
@@ -98,7 +103,7 @@ async function readIgnoreRules(
 			// Literal paths let git skip unrelated directories, even for names
 			// containing glob characters or starting with a colon or dash.
 			gitArguments.unshift('--literal-pathspecs')
-			gitArguments.push('--', ...files)
+			gitArguments.push('--', ...paths)
 		}
 
 		const { stdout } = await exec('git', gitArguments, {
@@ -149,22 +154,16 @@ async function getIgnoreRules(
 }
 
 /**
- * Walk a directory for its full recursive file tree, excluding ignored paths
- * and git's internal `.git` directory.
+ * Walk a directory up to the requested depth, excluding ignored paths and git's
+ * internal `.git` directory.
  */
-async function buildTree(
-	path: string,
-	respectIgnored: boolean,
-	cache: MatchCache,
-): Promise<string[]> {
-	log.debug(`Building file tree (respectIgnored: ${respectIgnored})...`)
-	const ignore = await getIgnoreRules(path, respectIgnored, cache)
-
+async function walkTree(path: string, ignore: IgnoreRules, depth?: number): Promise<string[]> {
 	// Never traverse into symlinked directories: pnpm layouts contain
 	// symlink cycles (e.g. monorepo test fixtures linking back to the
 	// repo root), which multiply the tree without bound
 	const files = await glob('**', {
 		cwd: path,
+		deep: depth,
 		dot: true,
 		followSymbolicLinks: false,
 		ignore: [...ignore.patterns, GIT_INTERNALS_IGNORE],
@@ -175,17 +174,71 @@ async function buildTree(
 }
 
 /**
+ * Give Git literal filenames for small directories and just the directory path
+ * for wide ones. This lets Git prune ignored build output without also
+ * searching unrelated source trees. The iterator closes on early return.
+ */
+async function readChildPaths(path: string, prefix: string): Promise<string[]> {
+	const files: string[] = []
+	try {
+		const directory = await opendir(join(path, prefix), { bufferSize: MAX_CHILD_FILES })
+		let count = 0
+		for await (const child of directory) {
+			// A directory of workspace folders or symlinks can have many
+			// entries but very few files to check.
+			if (++count > MAX_DIRECTORY_ENTRIES || files.length >= MAX_CHILD_FILES) {
+				return [prefix]
+			}
+
+			// Apply the same file and path checks as the full tinyglobby walk.
+			if (!child.isFile()) {
+				continue
+			}
+
+			const file = `${prefix}${child.name}`
+			if (isTreeFile(file)) {
+				files.push(file)
+			}
+		}
+	} catch {
+		// Leave unreadable or disappearing directories to the normal walk.
+		return [prefix]
+	}
+
+	return files
+}
+
+/** Bound open directory handles as well as entries per directory. */
+async function shallowPaths(path: string, entries: string[]): Promise<string[] | undefined> {
+	// Tinyglobby returns directory paths with a trailing slash.
+	const directories = entries.filter((entry) => entry.endsWith('/'))
+	if (directories.length > MAX_SHALLOW_DIRECTORIES || entries.length >= MAX_LITERAL_PATHS) {
+		return undefined
+	}
+
+	const children = await Promise.all(
+		directories.map(async (prefix) => readChildPaths(path, prefix)),
+	)
+	return [...entries.filter((entry) => !entry.endsWith('/')), ...children.flat()]
+}
+
+/**
  * A root manifest or a first-level Xcode file needs at most two directory
  * levels. Walk those first so git can limit its ignore search to the files we
  * actually found. Large argument lists fall back to the usual ignore query.
  */
-async function buildShallowTree(
+async function buildTree(
 	path: string,
 	respectIgnored: boolean,
 	depth: number,
 	key: string,
 	cache: MatchCache,
 ): Promise<string[]> {
+	if (depth === Infinity) {
+		log.debug(`Building file tree (respectIgnored: ${respectIgnored})...`)
+		return walkTree(path, await getIgnoreRules(path, respectIgnored, cache))
+	}
+
 	// If another source (notably fileStats) needs a deeper walk in this
 	// phase, share that walk before doing any I/O.
 	await setImmediate()
@@ -194,24 +247,40 @@ async function buildShallowTree(
 		return filesAtDepth(deeper, depth)
 	}
 
-	const files = await glob('**', {
+	const bounded = depth === 1 && respectIgnored
+	const entries = await glob('**', {
 		cwd: path,
-		deep: depth,
+		deep: bounded ? 0 : depth,
 		dot: true,
 		followSymbolicLinks: false,
 		ignore: [GIT_INTERNALS_IGNORE],
+		onlyFiles: !bounded,
 	})
-	if (!respectIgnored || files.length === 0) {
-		return files
+	if (!respectIgnored || entries.length === 0) {
+		return entries
+	}
+
+	const paths = bounded ? await shallowPaths(path, entries) : entries
+	if (!paths) {
+		return walkTree(path, await getIgnoreRules(path, true, cache), depth)
+	}
+
+	if (paths.length === 0) {
+		return []
 	}
 
 	// Leave room for quoting on Windows and for the git options.
 	const ignore =
-		files.length < 1000 && files.join('\0').length < 12_000
-			? await readIgnoreRules(path, true, files)
+		paths.length < MAX_LITERAL_PATHS && paths.join('\0').length < 12_000
+			? await readIgnoreRules(path, true, paths)
 			: await getIgnoreRules(path, true, cache)
 	const isIgnored = picomatch(ignore.patterns, { dot: true, posix: true })
-	return files.filter((file) => !ignore.files.has(file) && !isIgnored(file))
+	const visible = paths.filter((entry) => !ignore.files.has(entry) && !isIgnored(entry))
+
+	// Finish the walk only if a directory we stopped reading is still visible.
+	return bounded && visible.some((entry) => entry.endsWith('/'))
+		? walkTree(path, ignore, depth)
+		: visible
 }
 
 /**
@@ -246,10 +315,7 @@ function requestTree(
 		return cached
 	}
 
-	const files =
-		depth === Infinity
-			? buildTree(path, respectIgnored, cache)
-			: buildShallowTree(path, respectIgnored, depth, key, cache)
+	const files = buildTree(path, respectIgnored, depth, key, cache)
 	const tree = { depth, files }
 	cache.trees.set(key, tree)
 	return tree

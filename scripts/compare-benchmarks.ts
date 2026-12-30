@@ -28,13 +28,17 @@ const reference = await loadBuild(referenceDirectory)
 const current = await loadBuild('dist')
 assert.notEqual(reference, current, 'Pass a separate reference build to compare with dist.')
 
-/** Build the scaling cases outside the timed region, once for both builds. */
-function populateWorkspaces(root: string): void {
+function initRepository(root: string): void {
 	// Keep Git environment overrides from redirecting the temporary repository.
 	const environment = Object.fromEntries(
 		Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
 	)
 	execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: root, env: environment })
+}
+
+/** Build the scaling cases outside the timed region, once for both builds. */
+function populateWorkspaces(root: string): void {
+	initRepository(root)
 	writeFileSync(join(root, '.gitignore'), '*.log\n')
 	writeFileSync(
 		join(root, 'package.json'),
@@ -53,14 +57,29 @@ function populateWorkspaces(root: string): void {
 	}
 }
 
+function populateIgnoredDirectory(root: string): void {
+	initRepository(root)
+	writeFileSync(join(root, '.gitignore'), 'build/\n')
+	writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'demo', version: '1.0.0' }))
+	const directory = join(root, 'build')
+	mkdirSync(directory)
+	for (let index = 0; index < 20_000; index++) {
+		writeFileSync(join(directory, `${index}.js`), '')
+	}
+}
+
 using workspace = mkdtempDisposableSync(join(tmpdir(), 'metascope-bench-'))
 populateWorkspaces(workspace.path)
+using project = mkdtempDisposableSync(join(tmpdir(), 'metascope-bench-'))
+populateIgnoredDirectory(project.path)
 
 const cases: Record<string, GetMetadataOptions> = {
 	'All sources fixture': { path: 'test/fixtures/all-sources' },
 	'File statistics': { path: '.', sources: ['fileStats'] },
 	'Full project': { path: '.' },
 	'Git statistics': { path: '.', sources: ['gitStats'] },
+	'Ignored build (metadata)': { path: project.path, template: 'metadata' },
+	'Ignored build (version)': { path: project.path, template: 'versionJson' },
 	'Many ignored files': { path: workspace.path, recursive: true, sources: ['nodePackageJson'] },
 	'Many workspace files': { path: workspace.path, sources: ['fileStats'] },
 	'Many workspace manifests': {
