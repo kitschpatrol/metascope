@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
 
+## [0.15.1] - 2026-12-29
+
+### Documentation
+
+- Correct the README link to the `unplugin-metascope` GitHub repository.
+
+### Maintenance
+
+- Fix the `gitConfig` and `gitStats` source path test on Windows by normalizing expected paths to use forward slashes.
+
 ## [0.15.0] - 2026-12-29
 
 ### Changed
@@ -751,3 +761,4 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
 [0.13.11]: https://github.com/kitschpatrol/metascope/compare/v0.13.10...v0.13.11
 [0.14.0]: https://github.com/kitschpatrol/metascope/compare/v0.13.11...v0.14.0
 [0.15.0]: https://github.com/kitschpatrol/metascope/compare/v0.14.0...v0.15.0
+[0.15.1]: https://github.com/kitschpatrol/metascope/compare/v0.15.0...v0.15.1
