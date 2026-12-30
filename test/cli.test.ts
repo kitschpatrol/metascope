@@ -9,11 +9,14 @@ import { run } from '../src/bin/command'
 const builtCli = resolve('dist/bin/cli.js')
 const originalDirectory = process.cwd()
 
+// The project has no copy of metascope, as with a global install.
 const template = `
-type Context = { nodePackageJson?: { data: { name: string } } }
-export default (context: Context): { custom?: string } => ({
-	custom: context.nodePackageJson?.data.name,
-})
+import { defineTemplate, helpers } from 'metascope'
+
+type Result = { custom?: string }
+export default defineTemplate(({ nodePackageJson }): Result => ({
+	custom: helpers.firstOf(nodePackageJson)?.data.name,
+}))
 `
 
 let project: string
