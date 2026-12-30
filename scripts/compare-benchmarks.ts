@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
-import { resolve } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempDisposableSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { getMetadata, GetMetadataOptions } from '../src/lib/index'
 
@@ -25,11 +28,55 @@ const reference = await loadBuild(referenceDirectory)
 const current = await loadBuild('dist')
 assert.notEqual(reference, current, 'Pass a separate reference build to compare with dist.')
 
+/** Build the scaling cases outside the timed region, once for both builds. */
+function populateWorkspaces(root: string): void {
+	// Keep Git environment overrides from redirecting the temporary repository.
+	const environment = Object.fromEntries(
+		Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
+	)
+	execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: root, env: environment })
+	writeFileSync(join(root, '.gitignore'), '*.log\n')
+	writeFileSync(
+		join(root, 'package.json'),
+		JSON.stringify({ name: 'root', private: true, workspaces: ['packages/*'] }),
+	)
+	for (let index = 0; index < 32; index++) {
+		const name = `package-${index}`
+		const directory = join(root, 'packages', name)
+		mkdirSync(join(directory, 'src'), { recursive: true })
+		writeFileSync(join(directory, 'package.json'), JSON.stringify({ name, version: '1.0.0' }))
+		writeFileSync(join(directory, 'README.md'), `# ${name}\n`)
+		for (let file = 0; file < 16; file++) {
+			writeFileSync(join(directory, 'src', `${file}.js`), 'export default 1\n')
+			writeFileSync(join(directory, 'src', `${file}.log`), 'ignored\n')
+		}
+	}
+}
+
+using workspace = mkdtempDisposableSync(join(tmpdir(), 'metascope-bench-'))
+populateWorkspaces(workspace.path)
+
 const cases: Record<string, GetMetadataOptions> = {
 	'All sources fixture': { path: 'test/fixtures/all-sources' },
 	'File statistics': { path: '.', sources: ['fileStats'] },
 	'Full project': { path: '.' },
 	'Git statistics': { path: '.', sources: ['gitStats'] },
+	'Many ignored files': { path: workspace.path, recursive: true, sources: ['nodePackageJson'] },
+	'Many workspace files': { path: workspace.path, sources: ['fileStats'] },
+	'Many workspace manifests': {
+		path: workspace.path,
+		respectIgnored: false,
+		sources: [
+			'goGoMod',
+			'javaPomXml',
+			'nodePackageJson',
+			'pythonPyprojectToml',
+			'readmeFile',
+			'rubyGemspec',
+			'rustCargoToml',
+			'xcodeInfoPlist',
+		],
+	},
 	'Metadata template': { path: '.', template: 'metadata' },
 	'Package manifest': { path: '.', sources: ['nodePackageJson'] },
 	'Project README': { path: '.', sources: ['readmeFile'] },
