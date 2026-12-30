@@ -1,5 +1,6 @@
+import type * as FileSystem from 'node:fs/promises'
 import type * as Tinyglobby from 'tinyglobby'
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, opendir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { exec } from 'tinyexec'
@@ -19,6 +20,11 @@ import { firstOf } from '../src/lib/utilities/template-helpers'
 const treeWalks = vi.hoisted(() => [] as Array<number | undefined>)
 const treeIgnores = vi.hoisted(() => vi.fn())
 const repositoryWalks = vi.hoisted(() => vi.fn())
+vi.mock('node:fs/promises', async (importOriginal) => {
+	const actual = await importOriginal<typeof FileSystem>()
+	return { ...actual, opendir: vi.fn(actual.opendir) }
+})
+
 vi.mock('tinyglobby', async (importOriginal) => {
 	const actual = await importOriginal<typeof Tinyglobby>()
 	return {
@@ -386,43 +392,56 @@ describe('shallow file discovery', () => {
 		expect(treeIgnores).not.toHaveBeenCalledWith(expect.arrayContaining(['-ignored.json']))
 	})
 
-	it('prunes wide ignored directories and keeps all visible first-level matches', async () => {
-		const root = await mkdtemp(join(tmpdir(), 'metascope-wide-'))
-		try {
-			await git(root, 'init', '-q', '-b', 'main')
-			await writeFile(join(root, '.gitignore'), 'build/\n')
-			await mkdir(join(root, 'build'))
-			await mkdir(join(root, 'App'))
-			await writeFile(join(root, 'App/Info.plist'), '')
-			// Exceed the bounded scan without relying on host-dependent timings.
-			for (let index = 0; index < 300; index++) {
-				await writeFile(join(root, `build/${index}-Info.plist`), '')
+	it.each([
+		{ directory: 'build', sampled: false },
+		{ directory: 'generated', sampled: true },
+	])(
+		'prunes ignored $directory output and keeps all visible first-level matches',
+		async ({ directory, sampled }) => {
+			const root = await mkdtemp(join(tmpdir(), 'metascope-wide-'))
+			try {
+				await git(root, 'init', '-q', '-b', 'main')
+				await writeFile(join(root, '.gitignore'), `${directory}/\n`)
+				await mkdir(join(root, directory))
+				await mkdir(join(root, 'App'))
+				await writeFile(join(root, 'App/Info.plist'), '')
+				// Exceed the bounded scan without relying on host-dependent timings.
+				for (let index = 0; index < 300; index++) {
+					await writeFile(join(root, directory, `${index}-Info.plist`), '')
+				}
+
+				const options = { path: root, workspaces: false }
+				const patterns = ['*/*.plist']
+				resetMatchCache()
+				treeWalks.length = 0
+				vi.mocked(opendir).mockClear()
+				expect(await getMatches(options, patterns)).toEqual([join(root, 'App/Info.plist')])
+				expect(treeWalks).toEqual([0])
+				const opened = vi
+					.mocked(opendir)
+					.mock.calls.some(([path]) => resolve(String(path)) === join(root, directory))
+				expect(opened).toBe(sampled)
+				expect(await getMatches({ ...options, respectIgnored: false }, patterns)).toHaveLength(301)
+
+				// A force-added file prevents Git from pruning the whole directory.
+				const tracked = `${directory}/299-Info.plist`
+				await git(root, 'add', '-f', tracked)
+				resetMatchCache()
+				treeWalks.length = 0
+				expect(await getMatches(options, patterns)).toEqual([
+					join(root, 'App/Info.plist'),
+					join(root, tracked),
+				])
+				expect(treeWalks).toEqual([0, 1])
+
+				await writeFile(join(root, '.gitignore'), `!${directory}/\n!${directory}/*.plist\n`)
+				resetMatchCache()
+				expect(await getMatches(options, patterns)).toHaveLength(301)
+			} finally {
+				await rm(root, { force: true, recursive: true })
 			}
-
-			const options = { path: root, workspaces: false }
-			const patterns = ['*/*.plist']
-			resetMatchCache()
-			treeWalks.length = 0
-			expect(await getMatches(options, patterns)).toEqual([join(root, 'App/Info.plist')])
-			expect(treeWalks).toEqual([0])
-
-			// A force-added file prevents Git from pruning the whole directory.
-			await git(root, 'add', '-f', 'build/299-Info.plist')
-			resetMatchCache()
-			treeWalks.length = 0
-			expect(await getMatches(options, patterns)).toEqual([
-				join(root, 'App/Info.plist'),
-				join(root, 'build/299-Info.plist'),
-			])
-			expect(treeWalks).toEqual([0, 1])
-
-			await writeFile(join(root, '.gitignore'), '!build/\n!build/*.plist\n')
-			resetMatchCache()
-			expect(await getMatches(options, patterns)).toHaveLength(301)
-		} finally {
-			await rm(root, { force: true, recursive: true })
-		}
-	})
+		},
+	)
 
 	it.each([true, false])(
 		'should agree with a full walk with respectIgnored=%s',
