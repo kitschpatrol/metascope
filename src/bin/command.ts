@@ -209,10 +209,13 @@ export async function run(): Promise<void> {
 						? await getMetadata({ ...sharedOptions, template })
 						: await getMetadata(sharedOptions)
 
+					// A scan that finds nothing has no result, which isn't valid JSON
+					const output = result ?? {}
+
 					// JSON output: pretty when TTY, compact when piped
 					const json = process.stdout.isTTY
-						? JSON.stringify(result, undefined, 2)
-						: JSON.stringify(result)
+						? JSON.stringify(output, undefined, 2)
+						: JSON.stringify(output)
 
 					process.stdout.write(json + '\n')
 				} catch (error) {

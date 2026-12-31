@@ -57,6 +57,10 @@ describe('command', () => {
 		expect(result).toMatchObject({ fileStats: { data: { totalFileCount: expected } } })
 	})
 
+	it('should print an empty object when a scan finds nothing', async () => {
+		expect(await runCommand(project, '--offline', '--sources', 'readme-file')).toEqual({})
+	})
+
 	it.each(['./my-template.ts', 'my-template.ts'])(
 		'should load %s from the working directory',
 		async (path) => {
