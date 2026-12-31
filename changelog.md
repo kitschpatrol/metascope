@@ -7,6 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
 
+## [Unreleased]
+
+### Changed
+
+- Speed up the CLI and library ([#5](https://github.com/kitschpatrol/metascope/pull/5)). Median times for offline scans of the Metascope repository on an Apple M3 Max with Node.js 26:
+
+  | Scan                              | 0.15.1 |    Now | Speedup |
+  | --------------------------------- | -----: | -----: | ------: |
+  | CLI, `versionJson` template       | 229 ms | 115 ms |    2.0× |
+  | CLI, `metadata` template          | 205 ms | 108 ms |    1.9× |
+  | CLI, all sources                  | 291 ms | 208 ms |    1.4× |
+  | Library, `versionJson` template   |  80 ms |  20 ms |    4.0× |
+  | Library, `metadata` template      |  62 ms |  15 ms |    4.1× |
+  | Library, `readmeFile` source      |  69 ms |  14 ms |    4.9× |
+  | Library, all sources              | 118 ms |  94 ms |    1.3× |
+  | Library, `import` before scanning | 172 ms |  71 ms |    2.4× |
+
+- Search only as many directory levels as the selected sources need. Scans that need the whole tree, such as `gitStats`, `fileStats`, or `recursive`, take about as long as before in the Metascope repository.
+- Scan projects with many workspaces or ignored files faster. In a test repository with 32 workspaces and 512 ignored files, `fileStats` drops from 396 to 16 ms (24×) and a recursive `package.json` search from 52 to 16 ms (3.4×).
+- Identify modified license texts about 5× faster, from an average of 4.9 to 1.0 ms, with identical results.
+- Read only the Git fields that the built-in `versionJson` template uses. Custom templates and explicit `gitStats` requests still get the full record.
+- Start faster by loading parsers, network clients, and native tools only when a scan needs them, and by keeping compiled CLI code in Node.js’s compile cache. `metascope --version` drops from 121 to 69 ms.
+
+### Removed
+
+- **Breaking:** Remove the `--noIgnore` and `--no-ignore=true` spellings. Use `--no-ignore` instead.
+
+### Fixed
+
+- Accept `--no-ignore`, which was rejected as an unknown argument, to include files ignored by `.gitignore`. The matching `--ignore` option is the default.
+- Fix concurrent `getMetadata()` calls on the same project returning results for each other’s `workspaces` selection.
+- Print `{}` instead of `undefined` when a CLI scan finds nothing, so the output is always valid JSON.
+- Resolve relative `--template` paths from the working directory instead of the CLI’s install location.
+- Load custom TypeScript templates that use enums or import local files, which failed in the packaged CLI.
+- Let custom templates import `metascope` when only the CLI is installed globally.
+- Prevent `EBUSY` errors on Windows when cleaning up a repository after a Git command fails.
+
+### Documentation
+
+- Correct the README’s `jq` example to read the star count from `.github.data.stargazerCount`.
+- Explain how license matching skips templates that can’t reach the similarity threshold.
+
+### Maintenance
+
+- Share file lists, file sizes, and Git repository discovery between the sources in a scan.
+- Add `pnpm bench:compare` to time two local builds against each other and check that their results match, including cases for 32 workspaces and 20,000 ignored files.
+- Refresh the benchmark baseline. Its fixture timings for `gitStats` and `gitConfig` rise because those sources have searched parent directories since 0.15.0.
+- Add regression tests for CLI flags, custom templates, on-demand loading, shared file searches, workspace isolation, and unusual Git states.
+- Update the `read-pyproject`, `unified`, and `updates` runtime dependencies.
+- Update `tsx` and override `glob`, `domutils`, and `unified-engine` to address advisories in development tooling.
+
 ## [0.15.1] - 2026-12-29
 
 ### Documentation
@@ -762,3 +813,4 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
 [0.14.0]: https://github.com/kitschpatrol/metascope/compare/v0.13.11...v0.14.0
 [0.15.0]: https://github.com/kitschpatrol/metascope/compare/v0.14.0...v0.15.0
 [0.15.1]: https://github.com/kitschpatrol/metascope/compare/v0.15.0...v0.15.1
+[Unreleased]: https://github.com/kitschpatrol/metascope/compare/v0.15.1...HEAD
