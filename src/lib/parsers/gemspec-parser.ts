@@ -82,6 +82,11 @@ function extractString(node: Node): string | undefined {
 
 		case 'string':
 		case 'string_content': {
+			// The value of a string with a placeholder, like "v#{version}", isn't known
+			if (children(current).some((c) => c.type === 'interpolation')) {
+				return undefined
+			}
+
 			// A string node wraps string_content children; grab all content fragments
 			const parts = children(current).filter((c) => c.type === 'string_content')
 			// Simple string with no interpolation has no content fragments
