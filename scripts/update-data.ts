@@ -35,6 +35,7 @@ async function getAllContextUrlsFromFixtures(): Promise<Promise<string[]>> {
 		'https://schema.org',
 		'https://w3id.org/codemeta/3.0',
 		'https://w3id.org/codemeta/3.1',
+		'https://w3id.org/codemeta/4.0',
 		'https://w3id.org/software-iodata',
 		'https://w3id.org/software-types',
 	])
@@ -100,7 +101,7 @@ function framingContextMutation(content: string): string {
 	const context = json['@context']
 
 	// 1. Add @vocab
-	context['@vocab'] = 'http://schema.org/'
+	context['@vocab'] = 'https://schema.org/'
 
 	// 2. Iterate over all keys in the context to clean them up
 	for (const key of Object.keys(context)) {
@@ -148,13 +149,13 @@ function softwareTypesTermsMutation(content: string): string {
 			executableName: { '@id': 'stypes:executableName' },
 			SoftwareLibrary: { '@id': 'stypes:SoftwareLibrary' },
 			stypes: 'https://w3id.org/software-types#',
-			WebApplication: { '@id': 'schema:WebApplication' },
 		},
 	}
 
 	return JSON.stringify(newJson, undefined, 2)
 }
 
+/** What the prefixes stood for before CodeMeta 4.0, and so in V1 and V2 files. */
 const PREFIXES: Record<string, string> = {
 	codemeta: 'https://codemeta.github.io/terms/',
 	schema: 'http://schema.org/',
@@ -171,8 +172,8 @@ function resolveToUri(prefix: string): string {
 
 /**
  * Record a single crosswalk mapping for a source key. For codemeta-V1/V2 only
- * actual renames (source key differs from the V3 property name) are recorded,
- * prefixed with the resolved URI to match expanded keys.
+ * actual renames (source key differs from the current property name) are
+ * recorded, prefixed with the resolved URI to match expanded keys.
  */
 function addSourceKeyMapping(
 	sourceMap: Record<string, string>,
@@ -397,4 +398,4 @@ async function downloadData(
 // Change the tag name here to get the latest...
 // Note CSV customizations in updateCrossWalkJson() above
 // Note software-types context additions in softwareTypesTermsMutation() above
-await downloadData('3.1', './scripts/data', true)
+await downloadData('4.0', './scripts/data', true)

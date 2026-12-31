@@ -2,10 +2,16 @@
 	"@context": {
 		"type": "@type",
 		"id": "@id",
-		"schema": "http://schema.org/",
-		"codemeta": "https://codemeta.github.io/terms/",
+		"schema": "https://schema.org/",
+		"codemeta": "https://w3id.org/codemeta/terms/",
 		"Organization": {
 			"@id": "schema:Organization"
+		},
+		"ContactPoint": {
+			"@id": "schema:ContactPoint"
+		},
+		"DefinedTerm": {
+			"@id": "schema:DefinedTerm"
 		},
 		"Person": {
 			"@id": "schema:Person"
@@ -22,6 +28,12 @@
 		"SoftwareApplication": {
 			"@id": "schema:SoftwareApplication"
 		},
+		"WebAPI": {
+			"@id": "schema:WebAPI"
+		},
+		"WebApplication": {
+			"@id": "schema:WebApplication"
+		},
 		"Text": {
 			"@id": "schema:Text"
 		},
@@ -35,22 +47,26 @@
 			"@id": "schema:affiliation"
 		},
 		"applicationCategory": {
-			"@id": "schema:applicationCategory",
-			"@type": "@id"
+			"@id": "schema:applicationCategory"
 		},
 		"applicationSubCategory": {
-			"@id": "schema:applicationSubCategory",
-			"@type": "@id"
+			"@id": "schema:applicationSubCategory"
 		},
 		"citation": {
 			"@id": "schema:citation"
 		},
 		"codeRepository": {
-			"@id": "schema:codeRepository",
-			"@type": "@id"
+			"@id": "schema:codeRepository"
+		},
+		"contactPoint": {
+			"@id": "schema:contactPoint"
+		},
+		"contactType": {
+			"@id": "schema:contactType"
 		},
 		"contributor": {
-			"@id": "schema:contributor"
+			"@id": "schema:contributor",
+			"@container": "@list"
 		},
 		"copyrightHolder": {
 			"@id": "schema:copyrightHolder"
@@ -83,24 +99,24 @@
 		"editor": {
 			"@id": "schema:editor"
 		},
-		"encoding": {
-			"@id": "schema:encoding"
+		"encodingFormat": {
+			"@id": "schema:encodingFormat"
 		},
 		"endDate": {
-			"@id": "schema:endDate"
+			"@id": "schema:endDate",
+			"@type": "schema:Date"
 		},
 		"familyName": {
 			"@id": "schema:familyName"
-		},
-		"fileFormat": {
-			"@id": "schema:fileFormat",
-			"@type": "@id"
 		},
 		"fileSize": {
 			"@id": "schema:fileSize"
 		},
 		"funder": {
 			"@id": "schema:funder"
+		},
+		"funding": {
+			"@id": "schema:funding"
 		},
 		"givenName": {
 			"@id": "schema:givenName"
@@ -109,8 +125,7 @@
 			"@id": "schema:hasPart"
 		},
 		"identifier": {
-			"@id": "schema:identifier",
-			"@type": "@id"
+			"@id": "schema:identifier"
 		},
 		"installUrl": {
 			"@id": "schema:installUrl",
@@ -120,7 +135,8 @@
 			"@id": "schema:isAccessibleForFree"
 		},
 		"isPartOf": {
-			"@id": "schema:isPartOf"
+			"@id": "schema:isPartOf",
+			"@type": "@id"
 		},
 		"keywords": {
 			"@id": "schema:keywords"
@@ -129,9 +145,11 @@
 			"@id": "schema:license",
 			"@type": "@id"
 		},
+		"maintainer": {
+			"@id": "schema:maintainer"
+		},
 		"memoryRequirements": {
-			"@id": "schema:memoryRequirements",
-			"@type": "@id"
+			"@id": "schema:memoryRequirements"
 		},
 		"name": {
 			"@id": "schema:name"
@@ -141,9 +159,6 @@
 		},
 		"permissions": {
 			"@id": "schema:permissions"
-		},
-		"position": {
-			"@id": "schema:position"
 		},
 		"processorRequirements": {
 			"@id": "schema:processorRequirements"
@@ -191,8 +206,7 @@
 			"@id": "schema:softwareHelp"
 		},
 		"softwareRequirements": {
-			"@id": "schema:softwareRequirements",
-			"@type": "@id"
+			"@id": "schema:softwareRequirements"
 		},
 		"softwareVersion": {
 			"@id": "schema:softwareVersion"
@@ -201,11 +215,11 @@
 			"@id": "schema:sponsor"
 		},
 		"startDate": {
-			"@id": "schema:startDate"
+			"@id": "schema:startDate",
+			"@type": "schema:Date"
 		},
 		"storageRequirements": {
-			"@id": "schema:storageRequirements",
-			"@type": "@id"
+			"@id": "schema:storageRequirements"
 		},
 		"supportingData": {
 			"@id": "schema:supportingData"
@@ -214,8 +228,7 @@
 			"@id": "schema:targetProduct"
 		},
 		"url": {
-			"@id": "schema:url",
-			"@type": "@id"
+			"@id": "schema:url"
 		},
 		"version": {
 			"@id": "schema:version"
@@ -224,50 +237,65 @@
 			"@id": "schema:author",
 			"@container": "@list"
 		},
-		"softwareSuggestions": {
-			"@id": "codemeta:softwareSuggestions",
-			"@type": "@id"
+		"alternateName": {
+			"@id": "schema:alternateName"
 		},
-		"continuousIntegration": {
-			"@id": "codemeta:continuousIntegration",
+		"featureList": {
+			"@id": "schema:featureList"
+		},
+		"creditText": {
+			"@id": "schema:creditText"
+		},
+		"archivedAt": {
+			"@id": "schema:archivedAt",
 			"@type": "@id"
 		},
 		"buildInstructions": {
 			"@id": "codemeta:buildInstructions",
 			"@type": "@id"
 		},
-		"developmentStatus": {
-			"@id": "codemeta:developmentStatus",
+		"citeAsID": {
+			"@id": "codemeta:citeAsID"
+		},
+		"citeWith": {
+			"@id": "codemeta:citeWith"
+		},
+		"continuousIntegration": {
+			"@id": "codemeta:continuousIntegration",
 			"@type": "@id"
+		},
+		"documentation": {
+			"@id": "codemeta:documentation"
+		},
+		"developmentStatus": {
+			"@id": "codemeta:developmentStatus"
 		},
 		"embargoEndDate": {
 			"@id": "codemeta:embargoEndDate",
 			"@type": "schema:Date"
 		},
-		"funding": {
-			"@id": "codemeta:funding"
-		},
-		"readme": {
-			"@id": "codemeta:readme",
+		"hasSourceCode": {
+			"@id": "codemeta:hasSourceCode",
 			"@type": "@id"
 		},
 		"issueTracker": {
 			"@id": "codemeta:issueTracker",
 			"@type": "@id"
 		},
+		"isSourceCodeOf": {
+			"@id": "codemeta:isSourceCodeOf",
+			"@type": "@id"
+		},
+		"readme": {
+			"@id": "codemeta:readme",
+			"@type": "@id"
+		},
 		"referencePublication": {
 			"@id": "codemeta:referencePublication",
 			"@type": "@id"
 		},
-		"maintainer": {
-			"@id": "codemeta:maintainer"
-		},
-		"hasSourceCode": {
-			"@id": "codemeta:hasSourceCode",
-			"@type": "@id"
-		},
-		"isSourceCodeOf": {
-			"@id": "codemeta:isSourceCodeOf",
+		"relatedSoftware": {
+			"@id": "codemeta:relatedSoftware",
 			"@type": "@id"
 		},
 		"CommandLineApplication": {
@@ -282,9 +310,26 @@
 		"SoftwareLibrary": {
 			"@id": "stypes:SoftwareLibrary"
 		},
-		"stypes": "https://w3id.org/software-types#",
-		"WebApplication": {
-			"@id": "schema:WebApplication"
+		"stypes": "https://w3id.org/software-types#"
+	},
+	"@graph": [
+		{
+			"@id": "https://w3id.org/codemeta/terms/",
+			"@type": "schema:CreativeWork",
+			"schema:dateCreated": "2017-01-06",
+			"schema:dateModified": "2026-06-23",
+			"schema:version": "4.0",
+			"schema:schemaVersion": "https://schema.org/docs/releases.html#v30.0",
+			"schema:name": "CodeMeta",
+			"schema:license": {
+				"@id": "https://spdx.org/licenses/Apache-2.0",
+				"@type": "@id"
+			},
+			"schema:identifier": {
+				"@id": "https://w3id.org/codemeta/terms/",
+				"@type": "@id"
+			},
+			"schema:description": "CodeMeta provides a shared, minimal metadata vocabulary for software, designed to support research, discovery, citation, and interoperability across platforms."
 		}
-	}
+	]
 }
