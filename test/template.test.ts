@@ -223,7 +223,7 @@ describe('defineTemplate', () => {
 describe('codemeta template', () => {
 	it('should produce a valid JSON-LD structure', () => {
 		const result = codemeta(mockContext, {})
-		expect(result['@context']).toBe('https://w3id.org/codemeta/3.1')
+		expect(result['@context']).toBe('https://w3id.org/codemeta/4.0')
 		expect(result['@type']).toBe('SoftwareSourceCode')
 	})
 
@@ -305,7 +305,6 @@ describe('codemeta template', () => {
 					// eslint-disable-next-line ts/naming-convention
 					_id: 'test@1.0.0',
 					dependencies: { express: '^4.18.0', lodash: '^4.17.21' },
-					devDependencies: { vitest: '^1.0.0' },
 					name: 'test',
 					readme: '',
 					version: '1.0.0',
@@ -318,9 +317,28 @@ describe('codemeta template', () => {
 			{ '@type': 'SoftwareApplication', name: 'express', version: '^4.18.0' },
 			{ '@type': 'SoftwareApplication', name: 'lodash', version: '^4.17.21' },
 		])
-		expect(result.softwareSuggestions).toEqual([
-			{ '@type': 'SoftwareApplication', name: 'vitest', version: '^1.0.0' },
-		])
+	})
+
+	it('should only list development dependencies in codemetaJson, since CodeMeta 4.0 has no term for them', () => {
+		const contextWithDevelopmentDependencies: MetadataContext = {
+			...mockContext,
+			nodePackageJson: {
+				data: {
+					// eslint-disable-next-line ts/naming-convention
+					_id: 'test@1.0.0',
+					devDependencies: { vitest: '^1.0.0' },
+					name: 'test',
+					readme: '',
+					version: '1.0.0',
+				},
+				source: 'package.json',
+			},
+		}
+		const result = codemeta(contextWithDevelopmentDependencies, {})
+		expect(JSON.stringify(result)).not.toContain('vitest')
+		expect(templates.codemetaJson(contextWithDevelopmentDependencies, {})).toMatchObject({
+			softwareSuggestions: [{ name: 'vitest', type: 'SoftwareApplication', version: '^1.0.0' }],
+		})
 	})
 
 	it('should normalize license to SPDX URL', () => {
@@ -680,7 +698,7 @@ describe('codemeta template', () => {
 				data: {
 					buildInstructions: 'https://example.com/build',
 					developmentStatus: 'https://www.repostatus.org/#active',
-					funding: 'NSF grant #12345',
+					funding: [{ name: 'NSF grant #12345' }],
 					name: 'test',
 				},
 				source: 'codemeta.json',
@@ -748,7 +766,7 @@ describe('codemeta template', () => {
 			nodePackageJson: undefined,
 		}
 		const result = codemeta(emptyContext, {})
-		expect(result['@context']).toBe('https://w3id.org/codemeta/3.1')
+		expect(result['@context']).toBe('https://w3id.org/codemeta/4.0')
 		expect(result['@type']).toBe('SoftwareSourceCode')
 		// Should just have the boilerplate, nothing else
 		expect(Object.keys(result)).toEqual(['@context', '@type'])
@@ -756,6 +774,17 @@ describe('codemeta template', () => {
 })
 
 describe('public person templates', () => {
+	it('should show the id of a person in frontmatter only if there is no name', () => {
+		const id = 'https://orcid.org/0000-0002-1825-0097'
+		const ada = { familyName: 'Lovelace', givenName: 'Ada', id: 'https://example.org/ada' }
+		const context: MetadataContext = {
+			...mockContext,
+			codemetaJson: { data: { maintainer: [{ id }, ada] }, source: 'codemeta.json' },
+		}
+
+		expect(templates.frontmatter(context, {}).Maintainer).toEqual([id, 'Ada Lovelace'])
+	})
+
 	it('should retain supplemental person fields in codemetaJson and plain names in frontmatter', () => {
 		const person = {
 			affiliation: 'Example Lab',

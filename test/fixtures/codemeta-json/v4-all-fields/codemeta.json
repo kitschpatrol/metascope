@@ -1,0 +1,179 @@
+{
+	"@context": "https://w3id.org/codemeta/4.0",
+	"id": "https://example.org/software/tide-tables",
+	"type": "SoftwareSourceCode",
+	"alternateName": ["TideTables", "Tide Tables, the Toolkit"],
+	"applicationCategory": "Oceanography",
+	"applicationSubCategory": "Tide prediction",
+	"archivedAt": [
+		"https://archive.softwareheritage.org/swh:1:dir:d198bc9d7a6bcf6db04f476d29314f157507d505",
+		"https://doi.org/10.5555/tide-tables.4"
+	],
+	"author": [
+		{
+			"id": "https://orcid.org/0000-0002-1825-0097",
+			"type": "Person",
+			"affiliation": { "id": "https://example.org/institute" },
+			"contactPoint": {
+				"type": "ContactPoint",
+				"contactType": "maintenance",
+				"url": "https://example.org/people/josiah/contact"
+			},
+			"email": "josiah@example.org",
+			"familyName": "Carberry",
+			"givenName": "Josiah"
+		},
+		{
+			"type": "Role",
+			"endDate": "2024-08-30",
+			"roleName": "Developer",
+			"schema:author": { "id": "https://orcid.org/0000-0002-1825-0097" },
+			"startDate": "2019-02-11"
+		}
+	],
+	"buildInstructions": "https://example.org/tide-tables/build",
+	"citation": "https://doi.org/10.5555/tides.2019",
+	"citeAsID": "https://doi.org/10.5555/tide-tables.4",
+	"citeWith": [
+		"https://doi.org/10.5555/tides.2019",
+		{
+			"id": "https://doi.org/10.5555/tides.2024",
+			"type": "schema:ScholarlyArticle",
+			"author": [{ "id": "https://orcid.org/0000-0002-1825-0097" }],
+			"name": "Predicting tides, quickly"
+		}
+	],
+	"codeRepository": "https://example.org/git/tide-tables",
+	"contactPoint": {
+		"type": "ContactPoint",
+		"contactType": "support",
+		"email": "help@example.org"
+	},
+	"continuousIntegration": "https://example.org/tide-tables/ci",
+	"contributor": [
+		{ "type": "Person", "familyName": "Harbour", "givenName": "Ada" },
+		{ "id": "https://example.org/institute" }
+	],
+	"copyrightHolder": {
+		"id": "https://example.org/institute",
+		"type": "Organization",
+		"address": "1 Harbour Road",
+		"name": "Institute of Tidal Research"
+	},
+	"copyrightYear": 2019,
+	"creditText": "Carberry, J. (2026). Tide Tables (4.0.0) [Computer software]. Institute of Tidal Research.",
+	"dateCreated": "2019-02-11",
+	"dateModified": "2026-10-05",
+	"datePublished": "2026-10-06",
+	"description": "Predicts tides from harmonic constituents.",
+	"developmentStatus": [
+		"https://www.repostatus.org/#active",
+		{
+			"id": "https://w3id.org/research-technology-readiness-levels#Level9Proven",
+			"type": "DefinedTerm",
+			"name": "Level 9 (Proven)"
+		}
+	],
+	"documentation": [
+		"https://docs.example.org/tide-tables",
+		{
+			"type": "WebAPI",
+			"documentation": "https://api.example.org/tides/reference",
+			"name": "Tide prediction service",
+			"url": "https://api.example.org/tides"
+		}
+	],
+	"downloadUrl": "https://example.org/tide-tables/releases/4.0.0.tar.gz",
+	"editor": { "type": "Person", "familyName": "Harbour", "givenName": "Ada" },
+	"embargoEndDate": "2026-12-01",
+	"encodingFormat": "application/gzip",
+	"featureList": ["Fast, reliable predictions", "Works offline"],
+	"fileSize": "2 MB",
+	"funder": {
+		"id": "https://example.org/foundation",
+		"type": "Organization",
+		"name": "Harbour Foundation"
+	},
+	"funding": {
+		"type": "schema:Grant",
+		"funder": { "id": "https://example.org/foundation" },
+		"identifier": "TIDE-2019-01",
+		"name": "Open Tide Data"
+	},
+	"hasPart": { "type": "SoftwareSourceCode", "name": "tide-constituents" },
+	"identifier": {
+		"type": "schema:PropertyValue",
+		"schema:propertyID": "doi",
+		"schema:value": "10.5555/tide-tables.4"
+	},
+	"installUrl": "https://example.org/tide-tables/install",
+	"isAccessibleForFree": true,
+	"isPartOf": "https://example.org/software",
+	"isSourceCodeOf": {
+		"type": "SoftwareApplication",
+		"hasSourceCode": "https://example.org/software/tide-tables",
+		"name": "Tide Tables"
+	},
+	"issueTracker": "https://example.org/tide-tables/issues",
+	"keywords": ["tides", "harmonic analysis"],
+	"license": ["https://spdx.org/licenses/Apache-2.0", "https://spdx.org/licenses/CC-BY-4.0"],
+	"maintainer": "https://orcid.org/0000-0002-1825-0097",
+	"memoryRequirements": "512 MB",
+	"name": "Tide Tables",
+	"operatingSystem": ["Linux", "macOS"],
+	"permissions": "Network access",
+	"processorRequirements": "x86-64",
+	"producer": { "id": "https://example.org/institute" },
+	"programmingLanguage": {
+		"type": "schema:ComputerLanguage",
+		"name": "Python",
+		"url": "https://www.python.org"
+	},
+	"provider": { "id": "https://example.org/institute" },
+	"publisher": { "id": "https://example.org/institute" },
+	"readme": "https://example.org/tide-tables/readme",
+	"referencePublication": "https://doi.org/10.5555/tides.2019",
+	"relatedLink": ["https://example.org/tides", "https://example.org/harmonics"],
+	"relatedSoftware": [
+		"https://example.org/software/tide-plots",
+		{
+			"id": "https://example.org/software/moon-phases",
+			"type": "SoftwareSourceCode",
+			"name": "Moon Phases"
+		},
+		{
+			"type": "WebApplication",
+			"name": "Tide Map",
+			"url": "https://map.example.org"
+		}
+	],
+	"releaseNotes": "Adds the CodeMeta 4.0 terms.",
+	"review": {
+		"type": "Review",
+		"reviewAspect": "Accuracy",
+		"reviewBody": "Matches the published tables."
+	},
+	"runtimePlatform": ["CPython 3.14", "PyPy"],
+	"sameAs": "https://example.net/mirrors/tide-tables",
+	"softwareHelp": "https://forum.example.org/tide-tables",
+	"softwareRequirements": [
+		{
+			"type": "SoftwareApplication",
+			"identifier": "numpy",
+			"name": "NumPy",
+			"version": ">=2.0"
+		},
+		{
+			"type": "WebAPI",
+			"name": "Ephemeris service",
+			"url": "https://api.example.org/ephemeris"
+		}
+	],
+	"softwareVersion": "4.0.0",
+	"sponsor": { "id": "https://example.org/foundation" },
+	"storageRequirements": "50 MB",
+	"supportingData": { "type": "schema:DataFeed", "name": "Tide gauge readings" },
+	"targetProduct": { "type": "SoftwareApplication", "name": "Tide Tables" },
+	"url": "https://example.org/tide-tables",
+	"version": "4.0.0"
+}

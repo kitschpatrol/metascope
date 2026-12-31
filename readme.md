@@ -449,6 +449,7 @@ Metascope extracts data from a wide range of data sources:
 | Agnostic   | [CodeMeta (v2)](https://codemeta.github.io/)                                                            | `codemetaJson`                | [`codemeta.json`](https://raw.githubusercontent.com/codemeta/codemeta/2.0/codemeta.jsonld)                                                                                         |
 | Agnostic   | [CodeMeta (v3.1)](https://codemeta.github.io/)                                                          | `codemetaJson`                | [`codemeta.json`](https://raw.githubusercontent.com/codemeta/codemeta/3.1/codemeta.jsonld)                                                                                         |
 | Agnostic   | [CodeMeta (v3)](https://codemeta.github.io/)                                                            | `codemetaJson`                | [`codemeta.json`](https://raw.githubusercontent.com/codemeta/codemeta/3.0/codemeta.jsonld)                                                                                         |
+| Agnostic   | [CodeMeta (v4)](https://codemeta.github.io/)                                                            | `codemetaJson`                | [`codemeta.json`](https://raw.githubusercontent.com/codemeta/codemeta/4.0/codemeta.jsonld)                                                                                         |
 | Agnostic   | [Documented below](#about-metadatajson)                                                                 | `metadataFile`                | `metadata.json` (and `.yaml` / `.yml` variants)                                                                                                                                    |
 | Agnostic   | [Git](https://git-scm.com/)                                                                             | `gitConfig`                   | `.git/config`                                                                                                                                                                      |
 | Agnostic   | [GitHub Actions](https://docs.github.com/en/actions)                                                    | `githubActions`               | [`.github/workflows/*.{yml,yaml}`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) (latest run status fetched from the GitHub API when online) |
@@ -529,7 +530,11 @@ The [CodeMeta](https://codemeta.github.io/) template provides a standard way to 
 
 It leverages the [crosswalk](https://codemeta.github.io/crosswalk/) data generously compiled by CodeMeta contributors to assist in automating the mapping of various metadata formats to the CodeMeta standard. Where crosswalk data is unavailable or incomplete, heuristics are used instead.
 
-This tool always outputs [CodeMeta v3.1](https://w3id.org/codemeta/3.1) files. When ingesting `codemeta.json` files defined in the older [CodeMeta 1](https://doi.org/10.5063/SCHEMA/CODEMETA-1.0) and [CodeMeta v2](https://doi.org/10.5063/SCHEMA/CODEMETA-2.0) contexts, all simple key re-mappings as defined in the crosswalk table are applied. However, some more nuanced conditional transformations (like the reassignment of copyright holding agents in v1) are not implemented.
+This tool always outputs [CodeMeta v4.0](https://w3id.org/codemeta/4.0) files. When ingesting `codemeta.json` files defined in the older [CodeMeta 1](https://doi.org/10.5063/SCHEMA/CODEMETA-1.0) and [CodeMeta v2](https://doi.org/10.5063/SCHEMA/CODEMETA-2.0) contexts, all simple key re-mappings as defined in the crosswalk table are applied. However, some more nuanced conditional transformations (like the reassignment of copyright holding agents in v1) are not implemented.
+
+CodeMeta v4.0 removed `softwareSuggestions` and has no other property for development dependencies, so this template leaves them out. The [`codemetaJson`](#codemetajson) template still lists them.
+
+If an older `codemeta.json` has suggestions and no other manifest lists development dependencies, as is typical for R packages, the suggestions become `relatedSoftware` instead. That way, replacing the file with the output doesn't lose them, but the other templates no longer count them as development dependencies afterwards.
 
 More mature Python-based tools like [codemetapy](https://github.com/proycon/codemetapy) and [codemeta-harvester](https://github.com/proycon/codemeta-harvester) perform a similar task, and either of these are recommended if you need `codemeta.json` output and aren't limited to a Node.js runtime.
 
@@ -543,7 +548,7 @@ _See an [output sample](./docs/metascope-template-codemeta.json) from the `codem
 
 #### `codemetaJson`
 
-A JSON-friendly derivation of the `codemeta` template. Produces the same aggregated metadata but parses it through a strict schema, stripping JSON-LD artifacts (like `@context` and `@type`) to yield plain JSON suitable for consumption by tools that don't understand JSON-LD.
+A JSON-friendly derivation of the `codemeta` template. Produces the same aggregated metadata but parses it through a strict schema, stripping JSON-LD artifacts (like `@context` and `@type`) to yield plain JSON suitable for consumption by tools that don't understand JSON-LD. Development dependencies are included as `softwareSuggestions`, the property that CodeMeta had for them until v4.0.
 
 ```sh
 metascope --template codemetaJson
