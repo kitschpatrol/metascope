@@ -414,11 +414,18 @@ export type CodeMetaJsonData = OneOrMany<SourceRecord<CodeMetaJson>> | undefined
 const renamedProperties: Record<string, string> = {
 	agents: 'author',
 	contIntegration: 'continuousIntegration',
+	controlledTerms: 'keywords',
 	dateReleased: 'datePublished',
 	depends: 'softwareRequirements',
+	downloadLink: 'downloadUrl',
 	fileFormat: 'encodingFormat',
+	licenseId: 'license',
+	operatingSystems: 'operatingSystem',
 	suggests: 'softwareSuggestions',
 	title: 'name',
+	uploadedBy: 'maintainer',
+	// eslint-disable-next-line ts/naming-convention -- How CodeMeta 1.0 spells it
+	URL: 'url',
 }
 
 /** Properties that refer to people or organizations. */

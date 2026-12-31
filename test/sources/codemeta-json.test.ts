@@ -203,12 +203,30 @@ describe('parse', () => {
 
 	it('should read v1 property names', () => {
 		expect(
-			parseObject({ agents: 'Ada', depends: 'numpy', suggests: 'pytest', title: 'Tides' }),
+			parseObject({
+				agents: 'Ada',
+				controlledTerms: ['tides', 'waves'],
+				depends: 'numpy',
+				downloadLink: 'https://example.com/tides.tar.gz',
+				licenseId: 'MIT',
+				operatingSystems: ['Linux', 'macOS'],
+				suggests: 'pytest',
+				title: 'Tides',
+				uploadedBy: 'Grace',
+				// eslint-disable-next-line ts/naming-convention -- How CodeMeta 1.0 spells it
+				URL: 'https://example.com',
+			}),
 		).toEqual({
 			author: [{ name: 'Ada' }],
+			downloadUrl: 'https://example.com/tides.tar.gz',
+			keywords: ['tides', 'waves'],
+			license: 'MIT',
+			maintainer: [{ name: 'Grace' }],
 			name: 'Tides',
+			operatingSystem: ['Linux', 'macOS'],
 			softwareRequirements: [{ name: 'numpy' }],
 			softwareSuggestions: [{ name: 'pytest' }],
+			url: 'https://example.com',
 		})
 	})
 
