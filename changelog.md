@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
 
-## [Unreleased]
+## [0.16.0] - 2026-12-31
 
 ### Changed
 
@@ -25,10 +25,16 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
   | Library, `import` before scanning | 172 ms |  71 ms |    2.4× |
 
 - Search only as many directory levels as the selected sources need. Scans that need the whole tree, such as `gitStats`, `fileStats`, or `recursive`, take about as long as before in the Metascope repository.
+
 - Scan projects with many workspaces or ignored files faster. In a test repository with 32 workspaces and 512 ignored files, `fileStats` drops from 396 to 16 ms (24×) and a recursive `package.json` search from 52 to 16 ms (3.4×).
+
 - Identify modified license texts about 5× faster, from an average of 4.9 to 1.0 ms, with identical results.
+
 - Read only the Git fields that the built-in `versionJson` template uses. Custom templates and explicit `gitStats` requests still get the full record.
+
 - Start faster by loading parsers, network clients, and native tools only when a scan needs them, and by keeping compiled CLI code in Node.js’s compile cache. `metascope --version` drops from 121 to 69 ms.
+
+- Reduce memory use in `gitStats` by summarizing commits and tags in one pass each and letting go of the full Git output after extraction.
 
 ### Removed
 
@@ -48,6 +54,9 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
 
 - Correct the README’s `jq` example to read the star count from `.github.data.stargazerCount`.
 - Explain how license matching skips templates that can’t reach the similarity threshold.
+- Update the CLI help and README to show `--ignore` as the default and explain when to use `--no-ignore`.
+- Explain how the license matcher reuses character-pair counts and clarify that the 0.75 similarity threshold is inclusive.
+- Document how to save a reference build, run `pnpm bench:compare`, and interpret paired speedups and measurement variability.
 
 ### Maintenance
 
@@ -57,6 +66,10 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
 - Add regression tests for CLI flags, custom templates, on-demand loading, shared file searches, workspace isolation, and unusual Git states.
 - Update the `read-pyproject`, `unified`, and `updates` runtime dependencies.
 - Update `tsx` and override `glob`, `domutils`, and `unified-engine` to address advisories in development tooling.
+- Parse only the opening Markdown when it contains a clear README title. Test the fallback to the full document for reference links, long headings, and ambiguous Markdown.
+- Load `find-workspaces` only when a scan needs automatic workspace discovery.
+- Add regression tests for license matches exactly at the similarity threshold, GNU header hints below it, and short or empty word signatures.
+- Remove the obsolete `minimatch` override and limit pnpm’s minimum release age exceptions to `read-pyproject@0.5.0`.
 
 ## [0.15.1] - 2026-12-29
 
@@ -813,4 +826,4 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
 [0.14.0]: https://github.com/kitschpatrol/metascope/compare/v0.13.11...v0.14.0
 [0.15.0]: https://github.com/kitschpatrol/metascope/compare/v0.14.0...v0.15.0
 [0.15.1]: https://github.com/kitschpatrol/metascope/compare/v0.15.0...v0.15.1
-[Unreleased]: https://github.com/kitschpatrol/metascope/compare/v0.15.1...HEAD
+[0.16.0]: https://github.com/kitschpatrol/metascope/compare/v0.15.1...v0.16.0
