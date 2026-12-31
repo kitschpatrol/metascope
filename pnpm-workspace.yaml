@@ -4,34 +4,23 @@ allowBuilds:
   tree-sitter-ruby: false
 ignoreWorkspaceRootCheck: true
 minimumReleaseAgeExclude:
-  - '@kitschpatrol/cspell-config@8.16.0'
-  - '@kitschpatrol/eslint-config@8.16.0'
-  - '@kitschpatrol/knip-config@8.16.0'
-  - '@kitschpatrol/mdat-config@8.16.0'
-  - '@kitschpatrol/prettier-config@8.16.0'
-  - '@kitschpatrol/remark-config@8.16.0'
-  - '@kitschpatrol/repo-config@8.16.0'
-  - '@kitschpatrol/shared-config@8.16.0'
-  - '@kitschpatrol/stylelint-config@8.16.0'
-  - '@kitschpatrol/typescript-config@8.16.0'
-  - '@stylistic/eslint-plugin@6.1.2'
-  - '@vitest/eslint-plugin@1.6.30'
-  - eslint-plugin-jsdoc@65.11.0
-  - lognow@0.9.1
-  - magicast@0.6.1
+  - read-pyproject@0.5.0
 overrides:
-  # Fix GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Remove when the parent accepts the patched major.
-  '@npmcli/map-workspaces@3.0.6>minimatch': 11.0.28
-  # Fix GHSA-3g3m-2fjr-6pw4 in glob 10, which has no patched release.
-  # These callers use glob's promise API. Remove each override when the caller upgrades from glob 10.
-  '@npmcli/map-workspaces@3>glob@10': ^15.0.0
-  '@npmcli/package-json@5>glob@10': ^15.0.0
+  # Fix GHSA-ph72-6qx5-m2gq and GHSA-w4g8-mp59-hhc3 in glob 14, which has no patched release.
+  # These callers use glob's promise API. Remove each override when the caller requires glob 15.
+  '@npmcli/map-workspaces@6>glob@14': ^15.0.14
+  '@npmcli/package-json@8>glob@14': ^15.0.14
   # Remove once the installed version declares ESLint 10 support.
   # https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/issues/1075
   # https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/pull/1081
   eslint-plugin-jsx-a11y@6>eslint:peer: ^10.0.0
-  # unified-engine 11 uses hasMagic() and the promise returned by glob(). Remove when v11 leaves the tree.
-  'unified-engine@11>glob@10': ^15.0.0
+  # domutils 3 has no fix for its denial of service advisories. htmlparser2 only uses getFeed(), which domutils 4 keeps.
+  # Remove each override when that htmlparser2 version leaves the tree.
+  'htmlparser2@10>domutils@3': ^4.1.0
+  'htmlparser2@9>domutils@3': ^4.1.0
+  # Only the FileSet type is used. v11 pulls in vulnerable glob 10 and minimatch 9 through @npmcli/config 8.
+  # Remove when remark-validate-links requires unified-engine 12.
+  'remark-validate-links@13>unified-engine@11': ^12.0.1
 packages:
   - '!test/fixtures/**'
   - '.'

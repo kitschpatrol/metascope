@@ -235,7 +235,7 @@ metascope --sources node-package-json git-stats
 ##### Pipe compact JSON to another tool
 
 ```sh
-metascope | jq '.github.stargazerCount'
+metascope | jq '.github.data.stargazerCount'
 ```
 
 ##### Provide a GitHub token

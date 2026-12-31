@@ -25,6 +25,7 @@ export default cspellConfig({
 		'corebundle',
 		'creatordate',
 		'cristea',
+		'domutils',
 		'dormann',
 		'ecosyste',
 		'emlparser',
