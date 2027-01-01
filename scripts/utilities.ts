@@ -1,5 +1,4 @@
 import { parse } from '@fast-csv/parse'
-import is from '@sindresorhus/is'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -102,37 +101,4 @@ export async function mutateFile(
 	const mutatedContent = mutation(content)
 	await fs.writeFile(filePath, mutatedContent)
 	return filePath
-}
-
-/**
- * Enforce an array.
- *
- * @returns An array.
- */
-export function enforceArray<T>(value: T | T[]): T[] {
-	return Array.isArray(value) ? value : [value]
-}
-
-/**
- * Extract all string values from a POJO.
- *
- * @returns An array of string values.
- */
-export function extractAllStringValuesFromPojo(
-	value: unknown,
-	accumulator: string[] = [],
-): string[] {
-	if (typeof value === 'string') {
-		accumulator.push(value)
-	} else if (Array.isArray(value)) {
-		for (const item of value) {
-			extractAllStringValuesFromPojo(item, accumulator)
-		}
-	} else if (is.plainObject(value)) {
-		for (const item of Object.values(value)) {
-			extractAllStringValuesFromPojo(item, accumulator)
-		}
-	}
-
-	return accumulator
 }

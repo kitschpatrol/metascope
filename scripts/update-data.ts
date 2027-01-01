@@ -6,13 +6,10 @@ import type { RemoteDocument } from 'jsonld/jsonld-spec'
 import is from '@sindresorhus/is'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { glob } from 'tinyglobby'
 import { log } from '../src/lib/log.js'
 import { clearCache, customLoader, toCacheKey } from './jsonld-loader.js'
 import {
 	downloadUrlToFile,
-	enforceArray,
-	extractAllStringValuesFromPojo,
 	getColumnMapFromCsvUrl,
 	mutateFile,
 	runPrettierOnFile,
@@ -20,55 +17,25 @@ import {
 
 const COMMA_OR_SLASH_REGEX = /[,\/]/v
 
-async function getAllContextUrlsFromFixtures(): Promise<Promise<string[]>> {
-	const MANDATORY_URLS = new Set([
-		'http://schema.org',
-		'https://doi.org/10.5063/SCHEMA/CODEMETA-1.0',
-		'https://doi.org/10.5063/schema/codemeta-2.0',
-		'https://doi.org/10.5063/SCHEMA/CODEMETA-2.0',
-		'https://raw.githubusercontent.com/codemeta/codemeta/0.1-alpha/codemeta.jsonld',
-		'https://raw.githubusercontent.com/codemeta/codemeta/2.0/codemeta.jsonld',
-		'https://raw.githubusercontent.com/codemeta/codemeta/master/codemeta.jsonld',
-		'https://raw.githubusercontent.com/jantman/repostatus.org/master/badges/latest/ontology.jsonld',
-		'https://raw.githubusercontent.com/mbjones/codemeta/master/codemeta.jsonld',
-		'https://raw.githubusercontent.com/schemaorg/schemaorg/main/data/releases/13.0/schemaorgcontext.jsonld',
-		'https://schema.org',
-		'https://w3id.org/codemeta/3.0',
-		'https://w3id.org/codemeta/3.1',
-		'https://w3id.org/codemeta/4.0',
-		'https://w3id.org/software-iodata',
-		'https://w3id.org/software-types',
-	])
-
-	const BAD_URLS = new Set([
-		'http://purl.org/dc/terms/relation',
-		'https://gitlab.ebrains.eu/lauramble/servicemeta/-/raw/main/data/contexts/servicemeta.jsonld',
-	])
-
-	const codemetaFiles = await glob('./test/fixtures/codemeta/*.json', {
-		absolute: true,
-		onlyFiles: true,
-	})
-
-	const urlAccumulator = new Set<string>(MANDATORY_URLS)
-	for (const filePath of codemetaFiles) {
-		const rawData = await fs.readFile(filePath, 'utf8')
-
-		const document = JSON.parse(rawData) as Record<string, unknown>
-
-		const urls = enforceArray(extractAllStringValuesFromPojo(document['@context'])).filter(
-			(value) => value.startsWith('http://') || value.startsWith('https://'),
-		)
-
-		for (const url of urls) {
-			if (!BAD_URLS.has(url)) {
-				urlAccumulator.add(url)
-			}
-		}
-	}
-
-	return [...urlAccumulator]
-}
+/** Contexts that CodeMeta files refer to. */
+const CONTEXT_URLS = [
+	'http://schema.org',
+	'https://doi.org/10.5063/SCHEMA/CODEMETA-1.0',
+	'https://doi.org/10.5063/schema/codemeta-2.0',
+	'https://doi.org/10.5063/SCHEMA/CODEMETA-2.0',
+	'https://raw.githubusercontent.com/codemeta/codemeta/0.1-alpha/codemeta.jsonld',
+	'https://raw.githubusercontent.com/codemeta/codemeta/2.0/codemeta.jsonld',
+	'https://raw.githubusercontent.com/codemeta/codemeta/master/codemeta.jsonld',
+	'https://raw.githubusercontent.com/jantman/repostatus.org/master/badges/latest/ontology.jsonld',
+	'https://raw.githubusercontent.com/mbjones/codemeta/master/codemeta.jsonld',
+	'https://raw.githubusercontent.com/schemaorg/schemaorg/main/data/releases/13.0/schemaorgcontext.jsonld',
+	'https://schema.org',
+	'https://w3id.org/codemeta/3.0',
+	'https://w3id.org/codemeta/3.1',
+	'https://w3id.org/codemeta/4.0',
+	'https://w3id.org/software-iodata',
+	'https://w3id.org/software-types',
+]
 
 async function updateContextCache(destinationDirectory: string, force = false): Promise<string> {
 	await fs.mkdir(destinationDirectory, { recursive: true })
@@ -82,10 +49,8 @@ async function updateContextCache(destinationDirectory: string, force = false): 
 		clearCache()
 	}
 
-	// Get all context URLs
-	const contextUrls = await getAllContextUrlsFromFixtures()
 	const cacheObject: Record<string, RemoteDocument> = {}
-	for (const url of contextUrls) {
+	for (const url of CONTEXT_URLS) {
 		log.debug(`Loading URL: ${url}`)
 		const result = await customLoader(url)
 		cacheObject[toCacheKey(url)] = result

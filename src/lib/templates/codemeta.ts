@@ -525,7 +525,6 @@ export const codemeta = defineTemplate(
 			arduino,
 			cargo,
 			cinder,
-			gem,
 			goGoMod,
 			javaPomXml,
 			nodePackageJson,
@@ -893,17 +892,6 @@ function collectRuntimeDependencies(sources: {
 		typeof firstOf<{ data: { dependencies: Array<{ name: string; version?: string }> } }>
 	>
 	cinder: ReturnType<typeof firstOf<{ data: { requires: string[] } }>>
-	gem: ReturnType<
-		typeof firstOf<{
-			data: {
-				dependencies: Array<{
-					name: string
-					requirements: string[]
-					type: 'development' | 'runtime'
-				}>
-			}
-		}>
-	>
 	goGoMod: MetadataContext['goGoMod']
 	javaPomXml: MetadataContext['javaPomXml']
 	nodePackageJson: MetadataContext['nodePackageJson']
