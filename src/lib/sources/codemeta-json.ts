@@ -1,4 +1,4 @@
-// CSpell:words SWHID
+// CSpell:words codemetar SWHID
 
 /**
  * CodeMeta JSON metadata source.
@@ -23,7 +23,8 @@
  * - Lists in place of a single value reduced to their first item
  * - Person/org objects normalized (affiliation-as-object)
  * - Comma-separated strings split to arrays, `{"name":"..."}` objects unwrapped
- * - Dependencies normalized (string → `{name: string}`)
+ * - Dependencies normalized (string → `{name: string}`), and the objects that
+ *   codemetar writes in place of a list of them turned into lists
  * - Grants, publications, and other nodes kept whole (string → `{url: string}`
  *   or `{name: string}`)
  */
@@ -324,7 +325,24 @@ function preprocessDependency(value: unknown): Record<string, unknown> | undefin
 	return id === undefined ? undefined : { ...value, name: id, type }
 }
 
-const codeMetaDependencyArray = codeMetaArray(codeMetaDependencySchema, preprocessDependency)
+/**
+ * List the dependencies in an object like `{"1": {...}, "2": {...},
+ * "SystemRequirements": "pandoc"}`, which codemetar writes for R packages. A
+ * package can lack either part.
+ */
+function listNumberedDependencies(value: unknown): unknown {
+	return is.plainObject(value) &&
+		(Object.hasOwn(value, '1') || Object.hasOwn(value, 'SystemRequirements'))
+		? Object.values(value)
+		: value
+}
+
+const codeMetaDependencyArray = z
+	.preprocess(
+		(value) => listNumberedDependencies(value),
+		codeMetaArray(codeMetaDependencySchema, preprocessDependency),
+	)
+	.optional()
 
 // ─── Top-level schema ────────────────────────────────────────────────
 

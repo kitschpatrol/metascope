@@ -244,6 +244,35 @@ describe('parse', () => {
 		expect(result!.softwareRequirements![0]!.name).toBe('export_fig')
 	})
 
+	it('should read the numbered dependencies of an R package', () => {
+		expect(
+			parseObject({
+				softwareRequirements: {
+					1: { '@type': 'SoftwareApplication', identifier: 'R', name: 'R', version: '>= 4.1.0' },
+					2: { '@type': 'SoftwareApplication', identifier: 'curl', name: 'curl' },
+					// eslint-disable-next-line ts/naming-convention -- The name of the field in R
+					SystemRequirements: '\n  pandoc (>= 1.14)',
+				},
+			}),
+		).toEqual({
+			softwareRequirements: [
+				{ identifier: 'R', name: 'R', type: 'SoftwareApplication', version: '>= 4.1.0' },
+				{ identifier: 'curl', name: 'curl', type: 'SoftwareApplication' },
+				{ name: 'pandoc (>= 1.14)' },
+			],
+		})
+	})
+
+	it.each([
+		['{"1": {"name": "R"}, "SystemRequirements": null}', [{ name: 'R' }]],
+		['{"SystemRequirements": "pandoc"}', [{ name: 'pandoc' }]],
+		['{"SystemRequirements": null}', undefined],
+		['{"identifier": "curl"}', [{ identifier: 'curl' }]],
+	])('should read an object in place of a list of dependencies: %s', (requirements, expected) => {
+		const result = parseCodemetaJson(`{"softwareRequirements": ${requirements}}`)
+		expect(result!.softwareRequirements).toEqual(expected)
+	})
+
 	it('should strip JSON-LD boilerplate', () => {
 		const content = readFileSync(resolve(fixturesDirectory, 'with-id/codemeta.json'), 'utf8')
 		const result = parseCodemetaJson(content)
