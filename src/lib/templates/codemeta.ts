@@ -55,11 +55,13 @@ import {
 	toSpdxLicenseUrl,
 } from '../utilities/codemeta-helpers'
 import { getRepositoryUrlFromConfig } from '../utilities/git-remote'
+import { identifyLicense, toCanonicalSpdxId } from '../utilities/license-identification'
 import {
 	collectArrayField,
 	collectField,
 	firstOf,
 	nonEmpty,
+	splitCommaSeparated,
 	stripUndefined,
 } from '../utilities/template-helpers'
 
@@ -73,6 +75,9 @@ const INFER_TARGET_PRODUCT = false as const
 
 const PEP508_NAME_REGEX = /^[\w.\-]+/v
 const PEP508_EXTRA_REGEX = /;.*\bextra\s*==/v
+const PERSON_LIST_ENTRY_REGEX = /(?:"[^"]*"|[^",])+/gv
+const NAME_AND_EMAIL_REGEX = /^(?<name>[^<]*)<(?<email>[^>@]+@[^>]+)>/v
+const LICENSE_TEXT_REGEX = /\n|^(?:copyright|permission is hereby granted)\b/iv
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/v
 const DATETIME_DATE_REGEX = /^(\d{4}-\d{2}-\d{2})T/v
 const LEADING_GIT_PLUS_REGEX = /^git\+/v
@@ -292,6 +297,13 @@ export const codemeta = defineTemplate(
 						}),
 					]),
 
+			// Python PKG-INFO, if the manifests it is generated from don't name the authors
+			...((pyproject?.data.project?.authors ?? []).length > 0 ||
+			setupPy?.data.author !== undefined ||
+			setupConfig?.data.author !== undefined
+				? []
+				: pkgInfoPersons(pkgInfo?.data.author, pkgInfo?.data.author_email)),
+
 			// Rust Cargo.toml
 			...(cargo?.data.authors ?? []).map((a) => toPersonOrOrgLd({ email: a.email, name: a.name })),
 
@@ -483,6 +495,12 @@ export const codemeta = defineTemplate(
 				...(setupPy?.data.python_requires === undefined || setupPy.data.python_requires === ''
 					? []
 					: [`python ${setupPy.data.python_requires}`]),
+				// PKG-INFO repeats the versions above, sometimes in another spelling
+				...(pkgInfo?.data.requires_python === undefined ||
+				pyproject?.data.project?.requiresPython !== undefined ||
+				setupPy?.data.python_requires !== undefined
+					? []
+					: [`python ${pkgInfo.data.requires_python}`]),
 				...(gem?.data.required_ruby_version === undefined || gem.data.required_ruby_version === ''
 					? []
 					: [`ruby ${gem.data.required_ruby_version}`]),
@@ -598,6 +616,8 @@ export const codemeta = defineTemplate(
 			resolvePythonLicense(pyproject?.data.project?.license) ??
 			setupPy?.data.license ??
 			setupConfig?.data.license ??
+			pkgInfo?.data.license_expression ??
+			toCanonicalSpdxId(pkgInfo?.data.license ?? '') ??
 			gem?.data.license ??
 			firstPomLicense(pom) ??
 			arduino?.data.license ??
@@ -607,7 +627,9 @@ export const codemeta = defineTemplate(
 			// can't tell `-only` from `-or-later`
 			resolveCmLicense(cm?.data.license) ??
 			github?.data.licenseSpdxId ??
-			collectField(licenseFile, (d) => (d.type === 'spdx' ? d.match?.spdxId : undefined))[0]
+			collectField(licenseFile, (d) => (d.type === 'spdx' ? d.match?.spdxId : undefined))[0] ??
+			// Free text in PKG-INFO is often vaguer than what was detected
+			resolveLicenseText(pkgInfo?.data.license)
 
 		const license = is.nonEmptyStringAndNotWhitespace(rawLicense)
 			? isProprietaryLicenseSentinel(rawLicense)
@@ -782,6 +804,48 @@ function gemspecAuthors(
 	return gem.data.authors.map((authorName, index) =>
 		toPersonOrOrgLd({ email: emails[index], name: authorName }),
 	)
+}
+
+/**
+ * Extract the people from PKG-INFO's `Author` and `Author-email` headers. If
+ * anyone is listed as `Name <email>`, every entry is a person. Otherwise the
+ * emails belong to the names if there are as many of them. If not, the names
+ * are kept together, since a comma can be part of a name ("Example, Inc.").
+ */
+function pkgInfoPersons(
+	names: string | undefined,
+	emails: string | undefined,
+): Array<CodemetaPersonOrOrgLd | undefined> {
+	const emailEntries = parsePersonList(emails)
+	const people = [...emailEntries, ...parsePersonList(names)]
+	const contacts = people.filter(({ email, name }) => email !== '' && name !== '')
+
+	if (contacts.length > 0) {
+		const others = people.filter((person) => contacts.every(({ email }) => email !== person.email))
+		return [...contacts, ...others].map((person) => toPersonOrOrgLd(person))
+	}
+
+	const separateNames = splitCommaSeparated(names)
+	return separateNames.length === 0 || separateNames.length === emailEntries.length
+		? emailEntries.map(({ email, name }, index) =>
+				// An obfuscated email ("ada at example.com") is taken for a name
+				toPersonOrOrgLd({ email: email === '' ? name : email, name: separateNames[index] }),
+			)
+		: [toPersonOrOrgLd({ email: emails, name: names })]
+}
+
+/**
+ * Parse a comma-separated list of people, each given as `Name <email>`, an
+ * email or a name. Commas in quotes are part of a name.
+ */
+function parsePersonList(list: string | undefined): Array<{ email: string; name: string }> {
+	return (list?.match(PERSON_LIST_ENTRY_REGEX) ?? []).map((entry) => {
+		const text = entry.replaceAll('"', '').trim()
+		const { email = '', name = '' } =
+			NAME_AND_EMAIL_REGEX.exec(text)?.groups ??
+			(text.includes('@') ? { email: text } : { name: text })
+		return { email, name: name.trim() }
+	})
 }
 
 /**
@@ -1112,6 +1176,24 @@ function resolvePythonLicense(
 	return typeof pythonLicense === 'string'
 		? pythonLicense
 		: (pythonLicense.spdx ?? pythonLicense.text)
+}
+
+/**
+ * Resolve a license given as free text, which can be a name, a URL or the text
+ * of the license. A license text is dropped if it can't be identified. Only its
+ * first line may be left, since older tools didn't indent the others.
+ */
+function resolveLicenseText(text: string | undefined): string | undefined {
+	if (text === undefined) {
+		return undefined
+	}
+
+	const match = identifyLicense(text)
+	if (match?.status === 'exact' || match?.status === 'reference') {
+		return match.spdxId
+	}
+
+	return LICENSE_TEXT_REGEX.test(text) ? undefined : text
 }
 
 /**
