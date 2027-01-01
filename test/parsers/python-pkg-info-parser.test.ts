@@ -15,18 +15,18 @@ describe('parseRfc822Headers', () => {
 		const content = readFileSync(resolve(fixturesDirectory, 'basic/PKG-INFO'), 'utf8')
 		const headers = parseRfc822Headers(content)
 
-		expect(headers.Name).toBe('example-package')
-		expect(headers.Version).toBe('1.2.3')
-		expect(headers.Summary).toBe('A short description of the package')
-		expect(headers.Author).toBe('Jane Smith')
-		expect(headers.License).toBe('MIT')
+		expect(headers.name).toBe('example-package')
+		expect(headers.version).toBe('1.2.3')
+		expect(headers.summary).toBe('A short description of the package')
+		expect(headers.author).toBe('Jane Smith')
+		expect(headers.license).toBe('MIT')
 	})
 
 	it('should collect multi-value headers as newline-separated strings', () => {
 		const content = readFileSync(resolve(fixturesDirectory, 'basic/PKG-INFO'), 'utf8')
 		const headers = parseRfc822Headers(content)
 
-		const classifiers = splitMultiValues(headers.Classifier)
+		const classifiers = splitMultiValues(headers.classifier)
 		expect(classifiers).toContain('Development Status :: 5 - Production/Stable')
 		expect(classifiers).toContain('Programming Language :: Python :: 3')
 		expect(classifiers.length).toBe(5)
@@ -36,7 +36,7 @@ describe('parseRfc822Headers', () => {
 		const content = readFileSync(resolve(fixturesDirectory, 'basic/PKG-INFO'), 'utf8')
 		const headers = parseRfc822Headers(content)
 
-		const requiresDistribution = splitMultiValues(headers['Requires-Dist'])
+		const requiresDistribution = splitMultiValues(headers['requires-dist'])
 		expect(requiresDistribution).toContain('requests>=2.25.0')
 		expect(requiresDistribution).toContain('click>=7.0')
 		expect(requiresDistribution).toContain('pyyaml')
@@ -57,9 +57,9 @@ describe('parseRfc822Headers', () => {
 				].join(lineBreak),
 			)
 
-			expect(headers.Description).toBe('Tides\n=====\nPredicts tides.')
-			expect(headers.Keywords).toBe('tides,waves')
-			expect(headers).not.toHaveProperty('Author')
+			expect(headers.description).toBe('Tides\n=====\nPredicts tides.')
+			expect(headers.keywords).toBe('tides,waves')
+			expect(headers).not.toHaveProperty('author')
 		},
 	)
 

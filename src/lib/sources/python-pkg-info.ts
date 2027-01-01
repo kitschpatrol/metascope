@@ -48,20 +48,19 @@ export type PythonPkgInfoData = OneOrMany<SourceRecord<PkgInfo>> | undefined
 
 /** Simple header-to-field mappings. */
 const HEADER_MAP: Record<string, keyof PkgInfo> = {
-	Author: 'author',
-	'Author-email': 'author_email',
-	'Description-Content-Type': 'description_content_type',
-	'Download-URL': 'download_url',
-	'Home-Page': 'home_page',
-	'Home-page': 'home_page',
-	License: 'license',
-	Maintainer: 'maintainer',
-	'Maintainer-email': 'maintainer_email',
-	'Metadata-Version': 'metadata_version',
-	Name: 'name',
-	'Requires-Python': 'requires_python',
-	Summary: 'summary',
-	Version: 'version',
+	author: 'author',
+	'author-email': 'author_email',
+	'description-content-type': 'description_content_type',
+	'download-url': 'download_url',
+	'home-page': 'home_page',
+	license: 'license',
+	maintainer: 'maintainer',
+	'maintainer-email': 'maintainer_email',
+	'metadata-version': 'metadata_version',
+	name: 'name',
+	'requires-python': 'requires_python',
+	summary: 'summary',
+	version: 'version',
 }
 
 // ─── Parser ──────────────────────────────────────────────────────────────────
@@ -108,26 +107,26 @@ export function parse(source: string): PkgInfo {
 	}
 
 	// Also map Summary → description for convenience
-	if (headers.Summary !== undefined && headers.Summary !== '' && headers.Summary !== 'UNKNOWN') {
-		data.description = headers.Summary
+	if (headers.summary !== undefined && headers.summary !== '' && headers.summary !== 'UNKNOWN') {
+		data.description = headers.summary
 	}
 
 	// Keywords — comma-separated
-	if (headers.Keywords !== undefined && headers.Keywords !== '' && headers.Keywords !== 'UNKNOWN') {
-		data.keywords = splitCommaSeparated(headers.Keywords)
+	if (headers.keywords !== undefined && headers.keywords !== '' && headers.keywords !== 'UNKNOWN') {
+		data.keywords = splitCommaSeparated(headers.keywords)
 	}
 
 	// Classifiers — multi-value
-	data.classifiers = splitMultiValues(headers.Classifier)
+	data.classifiers = splitMultiValues(headers.classifier)
 
 	// Platforms — multi-value
-	data.platforms = splitMultiValues(headers.Platform).filter((platform) => platform !== 'UNKNOWN')
+	data.platforms = splitMultiValues(headers.platform).filter((platform) => platform !== 'UNKNOWN')
 
 	// Requires-Dist — multi-value
-	data.requires_dist = splitMultiValues(headers['Requires-Dist'])
+	data.requires_dist = splitMultiValues(headers['requires-dist'])
 
 	// Project-URL — multi-value "Label, URL" format
-	const projectUrl = headers['Project-URL']
+	const projectUrl = headers['project-url']
 	if (projectUrl !== undefined && projectUrl !== '') {
 		for (const line of splitMultiValues(projectUrl)) {
 			const commaIndex = line.indexOf(', ')

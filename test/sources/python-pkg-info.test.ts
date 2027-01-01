@@ -58,6 +58,27 @@ describe('parse', () => {
 		expect(result.metadata_version).toBe('2.1')
 	})
 
+	it('should read header names in any case', () => {
+		const result = parse(
+			[
+				'Name: tides',
+				'Home-Page: https://example.com',
+				'Author-Email: ada@example.com',
+				'MAINTAINER-EMAIL: grace@example.com',
+				'Download-url: https://example.com/tides.tar.gz',
+				'Requires-dist: numpy',
+				'classifier: Development Status :: 4 - Beta',
+			].join('\n'),
+		)
+
+		expect(result.home_page).toBe('https://example.com')
+		expect(result.author_email).toBe('ada@example.com')
+		expect(result.maintainer_email).toBe('grace@example.com')
+		expect(result.download_url).toBe('https://example.com/tides.tar.gz')
+		expect(result.requires_dist).toEqual(['numpy'])
+		expect(result.classifiers).toEqual(['Development Status :: 4 - Beta'])
+	})
+
 	it('should parse keywords', () => {
 		const content = readFileSync(resolve(fixturesDirectory, 'basic/PKG-INFO'), 'utf8')
 		const result = parse(content)
