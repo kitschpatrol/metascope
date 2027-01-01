@@ -72,6 +72,7 @@ import {
 const INFER_TARGET_PRODUCT = false as const
 
 const PEP508_NAME_REGEX = /^[\w.\-]+/v
+const PEP508_EXTRA_REGEX = /;.*\bextra\s*==/v
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/v
 const DATETIME_DATE_REGEX = /^(\d{4}-\d{2}-\d{2})T/v
 const LEADING_GIT_PLUS_REGEX = /^git\+/v
@@ -890,11 +891,11 @@ function collectRuntimeDependencies(sources: {
 		),
 	)
 
-	// Python PKG-INFO requires_dist
+	// Python PKG-INFO requires_dist, which also lists the dependencies of optional extras
 	fromPackageManager.push(
-		...(sources.pkgInfo?.data.requires_dist ?? []).map((dependency) =>
-			parsePep508Dependency(dependency),
-		),
+		...(sources.pkgInfo?.data.requires_dist ?? [])
+			.filter((dependency) => !PEP508_EXTRA_REGEX.test(dependency))
+			.map((dependency) => parsePep508Dependency(dependency)),
 	)
 
 	// Rust Cargo.toml dependencies

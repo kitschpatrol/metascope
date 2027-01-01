@@ -496,6 +496,29 @@ describe('codemeta template', () => {
 		])
 	})
 
+	it('should leave optional dependencies in PKG-INFO out of softwareRequirements', () => {
+		const result = codemeta(
+			{
+				...mockContext,
+				nodePackageJson: undefined,
+				pythonPkgInfo: {
+					data: parsePythonPkgInfo(
+						[
+							'Requires-Dist: numpy>=2; python_version >= "3.11"',
+							'Requires-Dist: sphinx>=7; extra == "docs"',
+							"Requires-Dist: pytest; (python_version < '3.11') and extra == 'test'",
+						].join('\n'),
+					),
+					source: 'PKG-INFO',
+				},
+			},
+			{},
+		)
+		expect(result.softwareRequirements).toEqual([
+			{ '@type': 'SoftwareApplication', name: 'numpy', version: '>=2; python_version >= "3.11"' },
+		])
+	})
+
 	it('should pass through UNLICENSED as a literal proprietary sentinel', () => {
 		const contextWithLicense: MetadataContext = {
 			...mockContext,
