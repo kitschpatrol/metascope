@@ -182,11 +182,11 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@npmcli/map-workspaces@6>glob@14': ^15.0.14
-  '@npmcli/package-json@8>glob@14': ^15.0.14
+  '@npmcli/map-workspaces@6>glob@14': ^15.0.20
+  '@npmcli/package-json@8>glob@14': ^15.0.20
   eslint-plugin-jsx-a11y@6>eslint:peer: ^10.0.0
-  htmlparser2@10>domutils@3: ^4.1.0
-  htmlparser2@9>domutils@3: ^4.1.0
+  htmlparser2@10>domutils@3: ^4.1.2
+  htmlparser2@9>domutils@3: ^4.1.2
   remark-validate-links@13>unified-engine@11: ^12.0.1
 
 importers:
@@ -254,8 +254,8 @@ importers:
         specifier: ^2.4.0
         version: 2.4.0
       plist:
-        specifier: ^6.0.2
-        version: 6.0.2
+        specifier: ^6.0.3
+        version: 6.0.3
       pretty-ms:
         specifier: ^10.0.0
         version: 10.0.0
@@ -816,8 +816,8 @@ packages:
     resolution: {integrity: sha512-zAzqqV/Av2LuPBiblMzAo0i4kn1ws+9gtJwberWn7c5XkbrhCwCyAH6ru1bhOaQ30A3HXgl00ZJaqKWUgYNCQA==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@es-joy/jsdoccomment@1.2.15':
-    resolution: {integrity: sha512-mBr9AyKmpB9pQk6/TIvJX+hY+bqMZgOcuXSd9EyGEDj6OmrWLqV9vqWd4dpsPw9RG/Tyq+KmE7pw1+z6X16gXA==}
+  '@es-joy/jsdoccomment@1.2.16':
+    resolution: {integrity: sha512-FVWSfIPvJ9O/fvy5zA7xVkKDJcx5ATLQweYvSUkEiNDVlMzlCoc6/j/5qdd56T+xP80CdAZu7Q7xtUBx3zMM3Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
   '@es-joy/resolve.exports@1.2.0':
@@ -3076,8 +3076,8 @@ packages:
   eastasianwidth@0.2.0:
     resolution: {integrity: sha512-I88TYZWc9XiYHRQ4/3c5rjjfgkjhLyW2luGIheGERbNQ6OY7yTybanSpDXZa8y7VUP9YmDcYa+eyq4ca7iLqWA==}
 
-  electron-to-chromium@1.5.516:
-    resolution: {integrity: sha512-qcVQGedSRCTGwKH73iaJeqt8zolKv69/exvw/V3bQrXvsMdlHtN39bQyXd9VbiqnItnpdrpB4Bod6+YSJHIRXg==}
+  electron-to-chromium@1.5.517:
+    resolution: {integrity: sha512-xLabu7/GolFWpERFLb/RNIVTAsOEmMfWHcCwFnv0I5yqs9O5FMpMxrmSiceqan+qmqLP9JxM9BLVB0TCzVGAqw==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -3297,8 +3297,8 @@ packages:
       eslint-import-resolver-node:
         optional: true
 
-  eslint-plugin-jsdoc@65.12.0:
-    resolution: {integrity: sha512-QcE14wjpGWnvZ1KpBZBlNj+Nwd8HfwQLqra6lY82De3hYg3K3uIGaI1UW+avz1TIGHQvRsGGgCepixrt/neuGQ==}
+  eslint-plugin-jsdoc@65.12.1:
+    resolution: {integrity: sha512-uAvRoer/jFmY+JbRzL8O5RwSqgTvSOblyVDLUubUJV469mzldjYaOBBCgKG99l64tUPKGSj2NdQ5saO2Qw2OFQ==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       eslint: ^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0
@@ -3358,13 +3358,16 @@ packages:
       '@eslint/json':
         optional: true
 
-  eslint-plugin-perfectionist@5.14.0:
-    resolution: {integrity: sha512-z8mINHD3a4lMwtCuBJ5d5oZjfKwFjWF1gVKXxnUr04beCFwFYQP4TWd+182Mnk038n5Wc+LtSuvQMpbnPvdVSg==}
+  eslint-plugin-perfectionist@5.15.0:
+    resolution: {integrity: sha512-8bx06yCbkL7DZVZSCK3mCMAZsDsWQxSTwJuX/apLWGXL1HN9c8hn6vynfvqUrvDl92xUFmxKSxTOTWnNYTY5mw==}
     engines: {node: ^20.0.0 || >=22.0.0}
     peerDependencies:
       eslint: ^8.45.0 || ^9.0.0 || ^10.0.0
+      typescript: '>=4.8.4'
     peerDependenciesMeta:
       eslint:
+        optional: true
+      typescript:
         optional: true
 
   eslint-plugin-react-dom@5.30.10:
@@ -3433,8 +3436,8 @@ packages:
     peerDependencies:
       eslint: '>=9.38.0'
 
-  eslint-plugin-svelte@3.24.1:
-    resolution: {integrity: sha512-XYzp318u8UkDH4ZdRkdSomOYnwMTeJP2Zw9u6DuBj3mViFZD8zS+mhfTYq34plm3SH9eF7ZaiYJfQYq2xMhPHg==}
+  eslint-plugin-svelte@3.25.0:
+    resolution: {integrity: sha512-SEhyy93EdghZz+Xdx1q5W8l2aa7W/ibPw3vYK/BO2yxQTrPg+f/U0hA2u1EFEZBexl76IuXrq0HNRmTjANCx+g==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
     peerDependencies:
       eslint: ^8.57.1 || ^9.0.0 || ^10.0.0
@@ -4692,8 +4695,8 @@ packages:
     resolution: {integrity: sha512-LA4ZjwlnUblHVgq0oBF3Jl/6h/Nvs5fzBLwdEF4nuxnFdsfajde4WfxtJr3CaiH+F6ewcIB/q4jQ4UzPyid+CQ==}
     hasBin: true
 
-  node-releases@2.0.71:
-    resolution: {integrity: sha512-cStaBkGexA4a3nKGgUOEwSMTmRkRtj6KQGFAPpa/erYWTA72Hkc63mAP1pAC+TA96cdXdGbX5mKDojzdqRR1Kg==}
+  node-releases@2.0.72:
+    resolution: {integrity: sha512-DfKVDIpTT6idibqkOHHrgDpjY30KNm2NDr1i4pTFwDxkhS4C+9ydkx0IAV9WVMYc5kBtCsNTgTc2BXPcdRELDw==}
     engines: {node: '>=18'}
 
   non-error@0.1.0:
@@ -4919,8 +4922,8 @@ packages:
     resolution: {integrity: sha512-RbXXDtOw7DlOUi2yDP0b9TBF67AV1LHDp6uR6hCLxJ08WI4TKCt7PqcFNKtOWNG9t3la1CEZ6cn0GMcnYXFBaA==}
     engines: {node: '>=18'}
 
-  plist@6.0.2:
-    resolution: {integrity: sha512-aKZHkFibXSf4PM8QD33bb9yTkGGnQR90J1qxpnBwENJDrBH0AuD7S0BUk97Dwxles9V8El94exx0mG4pRxCxmA==}
+  plist@6.0.3:
+    resolution: {integrity: sha512-86p+EXBaieSd4pmY6g+dQTiuQ0nrYqomVGiMxuMR/umUufHs/kQyLzbsPIK7yK8XqIM1iEc7AZ7Aanp6IR3Oug==}
     engines: {node: '>=18'}
 
   plur@7.0.0:
@@ -6734,7 +6737,7 @@ snapshots:
     dependencies:
       '@es-joy/estraverse': 7.1.1
       '@es-joy/esutils': 3.0.1
-      '@es-joy/jsdoccomment': 1.2.15
+      '@es-joy/jsdoccomment': 1.2.16
       '@types/estree': 1.0.11
       esprima: 4.0.1
       optionator: 0.9.4
@@ -6747,7 +6750,7 @@ snapshots:
     dependencies:
       '@types/estree': 1.0.11
 
-  '@es-joy/jsdoccomment@1.2.15':
+  '@es-joy/jsdoccomment@1.2.16':
     dependencies:
       '@types/estree': 1.0.11
       '@typescript-eslint/types': 8.79.0
@@ -7194,7 +7197,7 @@ snapshots:
       eslint-plugin-depend: 1.5.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))
       eslint-plugin-html: 8.2.1
       eslint-plugin-import-x: 4.20.5(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)(typescript@6.0.3))(@typescript-eslint/utils@8.79.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)
-      eslint-plugin-jsdoc: 65.12.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)(typescript@6.0.3)
+      eslint-plugin-jsdoc: 65.12.1(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)(typescript@6.0.3)
       eslint-plugin-jsonc: 3.4.2(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))
       eslint-plugin-jsx-a11y: 6.10.2(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))
       eslint-plugin-math: 0.13.1(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))
@@ -7202,9 +7205,9 @@ snapshots:
       eslint-plugin-n: 18.6.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(typescript@6.0.3)
       eslint-plugin-no-only-tests: 3.4.0
       eslint-plugin-package-json: 1.15.3(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))
-      eslint-plugin-perfectionist: 5.14.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)(typescript@6.0.3)
+      eslint-plugin-perfectionist: 5.15.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(typescript@6.0.3)
       eslint-plugin-regexp: 3.3.3(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))
-      eslint-plugin-svelte: 3.24.1(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(svelte@5.64.0(@typescript-eslint/types@8.79.0))
+      eslint-plugin-svelte: 3.25.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(svelte@5.64.0(@typescript-eslint/types@8.79.0))
       eslint-plugin-toml: 1.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)
       eslint-plugin-unicorn: 81.0.2(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(typescript@6.0.3)
       eslint-plugin-yml: 3.10.1(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))
@@ -8727,8 +8730,8 @@ snapshots:
     dependencies:
       baseline-browser-mapping: 2.11.46
       caniuse-lite: 1.0.30001835
-      electron-to-chromium: 1.5.516
-      node-releases: 2.0.71
+      electron-to-chromium: 1.5.517
+      node-releases: 2.0.72
       update-browserslist-db: 1.4.1(browserslist@4.30.0)
 
   builtin-modules@5.5.0: {}
@@ -9101,7 +9104,7 @@ snapshots:
 
   eastasianwidth@0.2.0: {}
 
-  electron-to-chromium@1.5.516: {}
+  electron-to-chromium@1.5.517: {}
 
   emoji-regex@10.6.0: {}
 
@@ -9394,10 +9397,10 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  eslint-plugin-jsdoc@65.12.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)(typescript@6.0.3):
+  eslint-plugin-jsdoc@65.12.1(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)(typescript@6.0.3):
     dependencies:
       '@es-joy/escodegen': 5.0.2
-      '@es-joy/jsdoccomment': 1.2.15
+      '@es-joy/jsdoccomment': 1.2.16
       '@es-joy/resolve.exports': 1.2.0
       '@typescript-eslint/utils': 8.79.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)(typescript@6.0.3)
       are-docs-informative: 0.1.2
@@ -9508,18 +9511,13 @@ snapshots:
       sort-package-json: 4.2.1
       verkit: 0.5.0
 
-  eslint-plugin-perfectionist@5.14.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)(typescript@6.0.3):
+  eslint-plugin-perfectionist@5.15.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(typescript@6.0.3):
     dependencies:
       '@typescript-eslint/types': 8.79.0
-      '@typescript-eslint/utils': 8.79.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)(typescript@6.0.3)
       natural-orderby: 5.0.0
     optionalDependencies:
       eslint: 10.17.0(jiti@2.7.0)(supports-color@9.4.0)
-    transitivePeerDependencies:
-      - '@typescript/native'
-      - supports-color
-      - tsrs
-      - typescript
+      typescript: 6.0.3
 
   eslint-plugin-react-dom@5.30.10(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(supports-color@9.4.0)(typescript@6.0.3):
     dependencies:
@@ -9644,7 +9642,7 @@ snapshots:
       regexp-ast-analysis: 0.7.1
       scslre: 0.3.0
 
-  eslint-plugin-svelte@3.24.1(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(svelte@5.64.0(@typescript-eslint/types@8.79.0)):
+  eslint-plugin-svelte@3.25.0(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))(svelte@5.64.0(@typescript-eslint/types@8.79.0)):
     dependencies:
       '@eslint-community/eslint-utils': 4.10.1(eslint@10.17.0(jiti@2.7.0)(supports-color@9.4.0))
       '@jridgewell/sourcemap-codec': 1.6.0
@@ -11357,7 +11355,7 @@ snapshots:
 
   node-gyp-build@4.8.4: {}
 
-  node-releases@2.0.71: {}
+  node-releases@2.0.72: {}
 
   non-error@0.1.0: {}
 
@@ -11634,7 +11632,7 @@ snapshots:
       '@xmldom/xmldom': 0.9.12
       xmlbuilder: 15.1.1
 
-  plist@6.0.2:
+  plist@6.0.3:
     dependencies:
       '@xmldom/xmldom': 0.9.12
       xmlbuilder: 15.1.1
