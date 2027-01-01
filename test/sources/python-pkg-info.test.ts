@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { resetMatchCache } from '../../src/lib/file-matching'
 import { parse, pythonPkgInfoSource } from '../../src/lib/sources/python-pkg-info'
 
+// Fixture repository names and contents: cspell:ignore foutaise texttable
 const fixturesDirectory = resolve('test/fixtures/python-pkg-info')
 
 describe('pythonPkgInfo source', () => {
@@ -122,6 +123,28 @@ describe('parse', () => {
 		expect(result.long_description).toContain('Example Package')
 		expect(result.long_description).toContain('longer description')
 	})
+
+	it('should read the long_description of an older file from its header', () => {
+		const content = readFileSync(resolve(fixturesDirectory, 'foutaise-texttable/PKG-INFO'), 'utf8')
+		const result = parse(content)
+
+		expect(result.long_description).toBe(
+			'texttable is a module to generate a formatted text table, using ASCII\ncharacters.',
+		)
+	})
+
+	it('should keep both parts of a long_description that is cut in two by a blank line', () => {
+		expect(parse('Description: Tides\n\nPredicts tides.\n').long_description).toBe(
+			'Tides\n\nPredicts tides.',
+		)
+	})
+
+	it.each(['Description: UNKNOWN\n', '\nUNKNOWN\n\n'])(
+		'should skip an UNKNOWN long_description: %j',
+		(description) => {
+			expect(parse(`Name: tides\n${description}`).long_description).toBeUndefined()
+		},
+	)
 
 	it('should read a file with Windows line endings like any other', () => {
 		const content = readFileSync(resolve(fixturesDirectory, 'basic/PKG-INFO'), 'utf8')

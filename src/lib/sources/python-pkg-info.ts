@@ -50,6 +50,7 @@ export type PythonPkgInfoData = OneOrMany<SourceRecord<PkgInfo>> | undefined
 const HEADER_MAP: Record<string, keyof PkgInfo> = {
 	author: 'author',
 	'author-email': 'author_email',
+	description: 'long_description',
 	'description-content-type': 'description_content_type',
 	'download-url': 'download_url',
 	'home-page': 'home_page',
@@ -69,8 +70,8 @@ const HEADER_MAP: Record<string, keyof PkgInfo> = {
  * Parse a PKG-INFO or METADATA file and return structured metadata.
  *
  * Handles RFC 822-style headers with multi-value fields (Classifier,
- * Requires-Dist, Project-URL, Platform), continuation lines, and the body
- * section as long_description.
+ * Requires-Dist, Project-URL, Platform), continuation lines, and the long
+ * description, which is in the body or, in older files, in a header.
  */
 export function parse(source: string): PkgInfo {
 	const content = source.replaceAll('\r\n', '\n')
@@ -143,8 +144,13 @@ export function parse(source: string): PkgInfo {
 		}
 	}
 
-	// Long description from body
-	data.long_description = extractRfc822Body(content)
+	// Long description from body. If the header has one as well, a stray blank
+	// line ended the headers too early, so keep both.
+	const body = extractRfc822Body(content)
+	if (body !== undefined && body !== 'UNKNOWN') {
+		data.long_description =
+			data.long_description === undefined ? body : `${data.long_description}\n\n${body}`
+	}
 
 	return pkgInfoDataSchema.parse(data)
 }
