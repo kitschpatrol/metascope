@@ -42,26 +42,23 @@ describe('parseRfc822Headers', () => {
 		expect(requiresDistribution).toContain('pyyaml')
 	})
 
-	it.each(['\n', '\r\n'])(
-		'should read the headers after a multi-line description, up to the first blank line: %j',
-		(lineBreak) => {
-			const headers = parseRfc822Headers(
-				[
-					'Description: Tides',
-					'        =====',
-					' '.repeat(8),
-					'        Predicts tides.',
-					'Keywords: tides,waves',
-					'',
-					'Author: Not a header',
-				].join(lineBreak),
-			)
+	it('should read the headers after a multi-line description, up to the first blank line', () => {
+		const headers = parseRfc822Headers(
+			[
+				'Description: Tides',
+				'        =====',
+				' '.repeat(8),
+				'        Predicts tides.',
+				'Keywords: tides,waves',
+				'',
+				'Author: Not a header',
+			].join('\n'),
+		)
 
-			expect(headers.description).toBe('Tides\n=====\nPredicts tides.')
-			expect(headers.keywords).toBe('tides,waves')
-			expect(headers).not.toHaveProperty('author')
-		},
-	)
+		expect(headers.description).toBe('Tides\n=====\nPredicts tides.')
+		expect(headers.keywords).toBe('tides,waves')
+		expect(headers).not.toHaveProperty('author')
+	})
 
 	it('should parse all fixtures without throwing', async () => {
 		const entries = await readdir(fixturesDirectory, { withFileTypes: true })

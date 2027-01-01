@@ -73,7 +73,8 @@ const HEADER_MAP: Record<string, keyof PkgInfo> = {
  * section as long_description.
  */
 export function parse(source: string): PkgInfo {
-	const headers = parseRfc822Headers(source)
+	const content = source.replaceAll('\r\n', '\n')
+	const headers = parseRfc822Headers(content)
 
 	const data: PkgInfo = {
 		author: undefined,
@@ -143,7 +144,7 @@ export function parse(source: string): PkgInfo {
 	}
 
 	// Long description from body
-	data.long_description = extractRfc822Body(source)
+	data.long_description = extractRfc822Body(content)
 
 	return pkgInfoDataSchema.parse(data)
 }

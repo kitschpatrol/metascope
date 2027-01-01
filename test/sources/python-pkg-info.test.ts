@@ -123,6 +123,12 @@ describe('parse', () => {
 		expect(result.long_description).toContain('longer description')
 	})
 
+	it('should read a file with Windows line endings like any other', () => {
+		const content = readFileSync(resolve(fixturesDirectory, 'basic/PKG-INFO'), 'utf8')
+
+		expect(parse(content.replaceAll('\n', '\r\n'))).toEqual(parse(content))
+	})
+
 	it('should skip UNKNOWN values', () => {
 		const content = readFileSync(resolve(fixturesDirectory, 'axel-events-axel/PKG-INFO'), 'utf8')
 		const result = parse(content)

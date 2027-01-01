@@ -13,12 +13,12 @@ const MULTI_VALUE_HEADERS = new Set([
 ])
 
 /**
- * Parse RFC 822-style headers from PKG-INFO / METADATA content. Header names
- * are returned in lowercase, because tools spell them differently. Multi-value
- * headers are collected into newline-separated strings. Stops at the first
- * blank line (which separates headers from body). Lines of only whitespace
- * don't count as blank: they are the empty lines of a multi-line value, such as
- * a description or a license text.
+ * Parse RFC 822-style headers from PKG-INFO / METADATA content with LF line
+ * endings. Header names are returned in lowercase, because tools spell them
+ * differently. Multi-value headers are collected into newline-separated
+ * strings. Stops at the first blank line (which separates headers from body).
+ * Lines of only whitespace don't count as blank: they are the empty lines of a
+ * multi-line value, such as a description or a license text.
  */
 export function parseRfc822Headers(content: string): Record<string, string> {
 	const headers: Record<string, string> = {}
@@ -26,7 +26,7 @@ export function parseRfc822Headers(content: string): Record<string, string> {
 
 	for (const line of content.split('\n')) {
 		// Blank line = end of headers, start of body
-		if (line === '' || line === '\r') {
+		if (line === '') {
 			break
 		}
 
@@ -61,7 +61,7 @@ export function parseRfc822Headers(content: string): Record<string, string> {
 	return headers
 }
 
-/** Extract body text after the first blank line. */
+/** Extract body text after the first blank line. Expects LF line endings. */
 export function extractRfc822Body(content: string): string | undefined {
 	const blankIndex = content.indexOf('\n\n')
 	if (blankIndex === -1) {
