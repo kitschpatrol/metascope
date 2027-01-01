@@ -109,6 +109,7 @@ describe('parse', () => {
 		expect(result.name).toBe('axel')
 		expect(result.author).toBe('Adrian Cristea')
 		expect(result.home_page).toBeUndefined()
+		expect(result.platforms).toEqual([])
 	})
 
 	it('should read the headers after a multi-line description', () => {

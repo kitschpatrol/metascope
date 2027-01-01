@@ -121,7 +121,7 @@ export function parse(source: string): PkgInfo {
 	data.classifiers = splitMultiValues(headers.Classifier)
 
 	// Platforms — multi-value
-	data.platforms = splitMultiValues(headers.Platform)
+	data.platforms = splitMultiValues(headers.Platform).filter((platform) => platform !== 'UNKNOWN')
 
 	// Requires-Dist — multi-value
 	data.requires_dist = splitMultiValues(headers['Requires-Dist'])
