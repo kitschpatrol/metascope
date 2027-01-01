@@ -80,6 +80,13 @@ describe('parse', () => {
 		expect(result.classifiers).toEqual(['Development Status :: 4 - Beta'])
 	})
 
+	it('should read the License-Expression of current metadata versions', () => {
+		const result = parse('Name: tides\nLicense-Expression: MIT OR Apache-2.0\n')
+
+		expect(result.license_expression).toBe('MIT OR Apache-2.0')
+		expect(result.license).toBeUndefined()
+	})
+
 	it('should parse keywords', () => {
 		const content = readFileSync(resolve(fixturesDirectory, 'basic/PKG-INFO'), 'utf8')
 		const result = parse(content)
