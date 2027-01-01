@@ -74,29 +74,33 @@ describe('PKG-INFO in the codemeta template', () => {
 		],
 	])('should read the people in %j and %j', (names, emails, expected) => {
 		const people = expected.map((person) => ({ '@type': 'Person', ...person }))
-		const pythonPkgInfo = pkgInfoRecord(`Author: ${names}\nAuthor-email: ${emails}`)
+		const pythonPkgInfo = pkgInfoRecord(
+			`Author: ${names}\nAuthor-email: ${emails}\nMaintainer: ${names}\nMaintainer-email: ${emails}`,
+		)
 
-		expect(codemeta({ ...emptyContext, pythonPkgInfo }, {}).author).toEqual(people)
+		const { author, maintainer } = codemeta({ ...emptyContext, pythonPkgInfo }, {})
+		expect(author).toEqual(people)
+		expect(maintainer).toEqual(people)
 	})
 
 	it('should prefer the manifests that PKG-INFO is generated from', async () => {
 		const pythonPkgInfo = pkgInfoRecord(
-			'Author-email: Ada Lovelace <ada@example.com>\nLicense: MIT\nRequires-Python: <4,>=3.9',
+			'Author-email: Ada Lovelace <ada@example.com>\nMaintainer-email: Ada Lovelace <ada@example.com>\nLicense: MIT\nRequires-Python: <4,>=3.9',
 		)
 		const pythonPyprojectToml = {
 			data: parsePyprojectToml(
-				'[project]\nname = "tides"\nauthors = [{ name = "Ada" }]\nlicense = "Apache-2.0"\nrequires-python = ">=3.9, <4"',
+				'[project]\nname = "tides"\nauthors = [{ name = "Ada" }]\nmaintainers = [{ name = "Ada" }]\nlicense = "Apache-2.0"\nrequires-python = ">=3.9, <4"',
 			),
 			source: 'pyproject.toml',
 		}
 		const pythonSetupPy = {
 			data: await parseSetupPy(
-				'setup(author="Ada", license="Apache-2.0", python_requires=">=3.9, <4")',
+				'setup(author="Ada", maintainer="Ada", license="Apache-2.0", python_requires=">=3.9, <4")',
 			),
 			source: 'setup.py',
 		}
 		const pythonSetupCfg = {
-			data: parseSetupCfg('[metadata]\nauthor = Ada\nlicense = Apache-2.0'),
+			data: parseSetupCfg('[metadata]\nauthor = Ada\nmaintainer = Ada\nlicense = Apache-2.0'),
 			source: 'setup.cfg',
 		}
 		const people = [{ '@type': 'Person', name: 'Ada' }]
@@ -104,6 +108,7 @@ describe('PKG-INFO in the codemeta template', () => {
 		for (const manifest of [{ pythonPyprojectToml }, { pythonSetupPy }, { pythonSetupCfg }]) {
 			const result = codemeta({ ...emptyContext, pythonPkgInfo, ...manifest }, {})
 			expect(result.author).toEqual(people)
+			expect(result.maintainer).toEqual(people)
 			expect(result.license).toBe('https://spdx.org/licenses/Apache-2.0')
 		}
 

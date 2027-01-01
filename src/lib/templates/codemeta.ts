@@ -406,14 +406,11 @@ export const codemeta = defineTemplate(
 							name: setupConfig.data.maintainer,
 						}),
 					]),
-			...(pkgInfo?.data.maintainer === undefined || pkgInfo.data.maintainer === ''
+			...((pyproject?.data.project?.maintainers ?? []).length > 0 ||
+			setupPy?.data.maintainer !== undefined ||
+			setupConfig?.data.maintainer !== undefined
 				? []
-				: [
-						toPersonOrOrgLd({
-							email: pkgInfo.data.maintainer_email,
-							name: pkgInfo.data.maintainer,
-						}),
-					]),
+				: pkgInfoPersons(pkgInfo?.data.maintainer, pkgInfo?.data.maintainer_email)),
 			...(arduino?.data.maintainer
 				? [
 						toPersonOrOrgLd({
@@ -807,10 +804,11 @@ function gemspecAuthors(
 }
 
 /**
- * Extract the people from PKG-INFO's `Author` and `Author-email` headers. If
- * anyone is listed as `Name <email>`, every entry is a person. Otherwise the
- * emails belong to the names if there are as many of them. If not, the names
- * are kept together, since a comma can be part of a name ("Example, Inc.").
+ * Extract the people from PKG-INFO's `Author` and `Author-email` headers, or
+ * the same two for maintainers. If anyone is listed as `Name <email>`, every
+ * entry is a person. Otherwise the emails belong to the names if there are as
+ * many of them. If not, the names are kept together, since a comma can be part
+ * of a name ("Example, Inc.").
  */
 function pkgInfoPersons(
 	names: string | undefined,
