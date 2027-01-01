@@ -328,6 +328,15 @@ describe('parse', () => {
 		})
 	})
 
+	it.each(['"yes"', '1', '{"name": "yes"}', '["yes"]'])(
+		'should not discard a file because a value has the wrong type: %s',
+		(value) => {
+			expect(parseCodemetaJson(`{"isAccessibleForFree": ${value}, "name": "Tides"}`)).toEqual({
+				name: 'Tides',
+			})
+		},
+	)
+
 	it.each(['{"name": "New", "title": "Old"}', '{"title": "Old", "name": "New"}'])(
 		'should prefer a current property name over the one it replaced: %s',
 		(content) => {

@@ -390,7 +390,12 @@ const codeMetaJsonDataSchema = z.object({
 	funding: codeMetaNodeArray,
 	identifier: codeMetaString,
 	installUrl: codeMetaUrl,
-	isAccessibleForFree: z.preprocess((value) => firstOf(value), z.boolean().optional()).optional(),
+	isAccessibleForFree: z
+		.preprocess(
+			(value) => ensureArray(value).find((item) => is.boolean(item)),
+			z.boolean().optional(),
+		)
+		.optional(),
 	issueTracker: codeMetaUrl,
 	keywords: codeMetaStringArray,
 	license: codeMetaLicense,
