@@ -1,6 +1,7 @@
 // ─── Header parser ──────────────────────────────────────────────────────────
 
 const LEADING_WHITESPACE_REGEX = /^\s/v
+const NON_WHITESPACE_REGEX = /\S/v
 
 /** Multi-value headers that can appear multiple times. */
 const MULTI_VALUE_HEADERS = new Set([
@@ -32,11 +33,7 @@ export function parseRfc822Headers(content: string): Record<string, string> {
 
 		// Continuation line (starts with whitespace)
 		if (lastKey !== '' && LEADING_WHITESPACE_REGEX.test(line)) {
-			const continuation = line.trim()
-			if (continuation !== '') {
-				headers[lastKey] = `${headers[lastKey]}\n${continuation}`
-			}
-
+			headers[lastKey] = `${headers[lastKey]}\n${line}`
 			continue
 		}
 
@@ -47,7 +44,7 @@ export function parseRfc822Headers(content: string): Record<string, string> {
 		}
 
 		const key = line.slice(0, colonIndex).toLowerCase()
-		const value = line.slice(colonIndex + 2).trim()
+		const value = line.slice(colonIndex + 2)
 
 		const previous = headers[key]
 		headers[key] =
@@ -58,7 +55,27 @@ export function parseRfc822Headers(content: string): Record<string, string> {
 		lastKey = key
 	}
 
-	return headers
+	return Object.fromEntries(
+		Object.entries(headers).map(([key, value]) => [key, removeIndentation(value).trim()]),
+	)
+}
+
+/**
+ * Remove the indentation that marks the lines of a multi-line value. Its width
+ * depends on the tool, and lines can be indented further, like code in a
+ * description.
+ */
+function removeIndentation(value: string): string {
+	const [firstLine, ...lines] = value.split('\n').map((line) => (line.trim() === '' ? '' : line))
+
+	let indentation = Infinity
+	for (const line of lines) {
+		if (line !== '') {
+			indentation = Math.min(indentation, line.search(NON_WHITESPACE_REGEX))
+		}
+	}
+
+	return [firstLine, ...lines.map((line) => line.slice(indentation))].join('\n')
 }
 
 /** Extract body text after the first blank line. Expects LF line endings. */

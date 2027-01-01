@@ -48,16 +48,35 @@ describe('parseRfc822Headers', () => {
 				'Description: Tides',
 				'        =====',
 				' '.repeat(8),
-				'        Predicts tides.',
+				'        Predicts tides::',
+				' '.repeat(12),
+				'            predict()',
+				' '.repeat(8),
 				'Keywords: tides,waves',
 				'',
 				'Author: Not a header',
 			].join('\n'),
 		)
 
-		expect(headers.description).toBe('Tides\n=====\nPredicts tides.')
+		expect(headers.description).toBe('Tides\n=====\n\nPredicts tides::\n\n    predict()')
 		expect(headers.keywords).toBe('tides,waves')
 		expect(headers).not.toHaveProperty('author')
+	})
+
+	it('should only remove the indentation of a multi-line value, whatever its width', () => {
+		const headers = parseRfc822Headers(
+			[
+				'License:      MIT License',
+				' '.repeat(9),
+				'             Permission is granted  ',
+				'           to everyone.',
+				'Summary: Predicts  ',
+				' tides',
+			].join('\n'),
+		)
+
+		expect(headers.license).toBe('MIT License\n\n  Permission is granted  \nto everyone.')
+		expect(headers.summary).toBe('Predicts  \ntides')
 	})
 
 	it('should parse all fixtures without throwing', async () => {
