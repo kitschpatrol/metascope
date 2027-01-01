@@ -111,6 +111,15 @@ describe('parse', () => {
 		expect(result.home_page).toBeUndefined()
 	})
 
+	it('should read the headers after a multi-line description', () => {
+		const content = readFileSync(resolve(fixturesDirectory, 'axel-events-axel/PKG-INFO'), 'utf8')
+		const result = parse(content)
+
+		expect(result.keywords).toEqual(['event raise handle'])
+		expect(result.classifiers).toContain('License :: OSI Approved :: MIT License')
+		expect(result.classifiers).toHaveLength(8)
+	})
+
 	it('should parse a real-world PKG-INFO (bflb-mcu-tool)', () => {
 		const content = readFileSync(
 			resolve(fixturesDirectory, '9names-bflb-mcu-tool/PKG-INFO'),

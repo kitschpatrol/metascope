@@ -15,7 +15,9 @@ const MULTI_VALUE_HEADERS = new Set([
 /**
  * Parse RFC 822-style headers from PKG-INFO / METADATA content. Multi-value
  * headers are collected into newline-separated strings. Stops at the first
- * blank line (which separates headers from body).
+ * blank line (which separates headers from body). Lines of only whitespace
+ * don't count as blank: they are the empty lines of a multi-line value, such as
+ * a description or a license text.
  */
 export function parseRfc822Headers(content: string): Record<string, string> {
 	const headers: Record<string, string> = {}
@@ -23,7 +25,7 @@ export function parseRfc822Headers(content: string): Record<string, string> {
 
 	for (const line of content.split('\n')) {
 		// Blank line = end of headers, start of body
-		if (line.trim() === '') {
+		if (line === '' || line === '\r') {
 			break
 		}
 
