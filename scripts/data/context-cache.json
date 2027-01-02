@@ -4,41 +4,9 @@
 		"documentUrl": "https://schema.org/docs/jsonldcontext.jsonld",
 		"document": {
 			"@context": {
-				"type": "@type",
-				"id": "@id",
-				"HTML": {
-					"@id": "rdf:HTML"
-				},
 				"@vocab": "http://schema.org/",
+				"bibo": "http://purl.org/ontology/bibo/",
 				"brick": "https://brickschema.org/schema/Brick#",
-				"csvw": "http://www.w3.org/ns/csvw#",
-				"dc": "http://purl.org/dc/elements/1.1/",
-				"dcat": "http://www.w3.org/ns/dcat#",
-				"dcmitype": "http://purl.org/dc/dcmitype/",
-				"dcterms": "http://purl.org/dc/terms/",
-				"dcam": "http://purl.org/dc/dcam/",
-				"doap": "http://usefulinc.com/ns/doap#",
-				"foaf": "http://xmlns.com/foaf/0.1/",
-				"odrl": "http://www.w3.org/ns/odrl/2/",
-				"org": "http://www.w3.org/ns/org#",
-				"owl": "http://www.w3.org/2002/07/owl#",
-				"prof": "http://www.w3.org/ns/dx/prof/",
-				"prov": "http://www.w3.org/ns/prov#",
-				"qb": "http://purl.org/linked-data/cube#",
-				"rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
-				"rdfs": "http://www.w3.org/2000/01/rdf-schema#",
-				"schema": "http://schema.org/",
-				"sh": "http://www.w3.org/ns/shacl#",
-				"skos": "http://www.w3.org/2004/02/skos/core#",
-				"sosa": "http://www.w3.org/ns/sosa/",
-				"ssn": "http://www.w3.org/ns/ssn/",
-				"time": "http://www.w3.org/2006/time#",
-				"vann": "http://purl.org/vocab/vann/",
-				"void": "http://rdfs.org/ns/void#",
-				"xsd": "http://www.w3.org/2001/XMLSchema#",
-				"xml": "http://www.w3.org/XML/1998/namespace",
-				"dct": "http://purl.org/dc/terms/",
-				"dctype": "http://purl.org/dc/dcmitype/",
 				"cmns-cls": "https://www.omg.org/spec/Commons/Classifiers/",
 				"cmns-col": "https://www.omg.org/spec/Commons/Collections/",
 				"cmns-dt": "https://www.omg.org/spec/Commons/DatesAndTimes/",
@@ -47,9 +15,14 @@
 				"cmns-loc": "https://www.omg.org/spec/Commons/Locations/",
 				"cmns-q": "https://www.omg.org/spec/Commons/Quantities/",
 				"cmns-txt": "https://www.omg.org/spec/Commons/Text/",
-				"lcc-3166-1": "https://www.omg.org/spec/LCC/Countries/ISO3166-1-CountryCodes/",
-				"lcc-4217": "https://www.omg.org/spec/LCC/Countries/ISO4217-CurrencyCodes/",
-				"lcc-lr": "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/",
+				"csvw": "http://www.w3.org/ns/csvw#",
+				"dc": "http://purl.org/dc/elements/1.1/",
+				"dcam": "http://purl.org/dc/dcam/",
+				"dcat": "http://www.w3.org/ns/dcat#",
+				"dct": "http://purl.org/dc/terms/",
+				"dctype": "http://purl.org/dc/dcmitype/",
+				"doap": "http://usefulinc.com/ns/doap#",
+				"eli": "http://data.europa.eu/eli/ontology#",
 				"fibo-be-corp-corp": "https://spec.edmcouncil.org/fibo/ontology/BE/Corporations/Corporations/",
 				"fibo-be-ge-ge": "https://spec.edmcouncil.org/fibo/ontology/BE/GovernmentEntities/GovernmentEntities/",
 				"fibo-be-le-cb": "https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/CorporateBodies/",
@@ -71,18 +44,42 @@
 				"fibo-fnd-pty-pty": "https://spec.edmcouncil.org/fibo/ontology/FND/Parties/Parties/",
 				"fibo-fnd-rel-rel": "https://spec.edmcouncil.org/fibo/ontology/FND/Relations/Relations/",
 				"fibo-pay-ps-ps": "https://spec.edmcouncil.org/fibo/ontology/PAY/PaymentServices/PaymentServices/",
+				"foaf": "http://xmlns.com/foaf/0.1/",
 				"gleif-L1": "https://www.gleif.org/ontology/L1/",
 				"gs1": "https://ref.gs1.org/voc/",
-				"lcc-cr": "https://www.omg.org/spec/LCC/Countries/CountryRepresentation/",
-				"unece": "http://unece.org/vocab#",
-				"vcard": "http://www.w3.org/2006/vcard/ns#",
-				"bibo": "http://purl.org/ontology/bibo/",
-				"sarif": "http://sarif.info/",
-				"lrmoo": "http://iflastandards.info/ns/lrm/lrmoo/",
-				"snomed": "http://purl.bioontology.org/ontology/SNOMEDCT/",
-				"eli": "http://data.europa.eu/eli/ontology#",
 				"hydra": "http://www.w3.org/ns/hydra/core#",
+				"id": "@id",
+				"lcc-3166-1": "https://www.omg.org/spec/LCC/Countries/ISO3166-1-CountryCodes/",
+				"lcc-4217": "https://www.omg.org/spec/LCC/Countries/ISO4217-CurrencyCodes/",
+				"lcc-cr": "https://www.omg.org/spec/LCC/Countries/CountryRepresentation/",
+				"lcc-lr": "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/",
+				"lrmoo": "http://iflastandards.info/ns/lrm/lrmoo/",
 				"mo": "http://purl.org/ontology/mo/",
+				"odrl": "http://www.w3.org/ns/odrl/2/",
+				"og": "http://ogp.me/ns#",
+				"org": "http://www.w3.org/ns/org#",
+				"owl": "http://www.w3.org/2002/07/owl#",
+				"prof": "http://www.w3.org/ns/dx/prof/",
+				"prov": "http://www.w3.org/ns/prov#",
+				"qb": "http://purl.org/linked-data/cube#",
+				"rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+				"rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+				"sarif": "http://sarif.info/",
+				"schema": "http://schema.org/",
+				"sh": "http://www.w3.org/ns/shacl#",
+				"skos": "http://www.w3.org/2004/02/skos/core#",
+				"snomed": "http://purl.bioontology.org/ontology/SNOMEDCT/",
+				"sosa": "http://www.w3.org/ns/sosa/",
+				"ssn": "http://www.w3.org/ns/ssn/",
+				"time": "http://www.w3.org/2006/time#",
+				"type": "@type",
+				"unece": "http://unece.org/vocab#",
+				"vann": "http://purl.org/vocab/vann/",
+				"vcard": "http://www.w3.org/2006/vcard/ns#",
+				"void": "http://rdfs.org/ns/void#",
+				"wgs": "https://www.w3.org/2003/01/geo/wgs84_pos#",
+				"xml": "http://www.w3.org/XML/1998/namespace",
+				"xsd": "http://www.w3.org/2001/XMLSchema#",
 				"3DModel": {
 					"@id": "schema:3DModel"
 				},
@@ -289,6 +286,9 @@
 				},
 				"AudiobookFormat": {
 					"@id": "schema:AudiobookFormat"
+				},
+				"Audiology": {
+					"@id": "schema:Audiology"
 				},
 				"AuthenticateAction": {
 					"@id": "schema:AuthenticateAction"
@@ -866,6 +866,9 @@
 				"CreativeWorkSeries": {
 					"@id": "schema:CreativeWorkSeries"
 				},
+				"Credential": {
+					"@id": "schema:Credential"
+				},
 				"CreditCard": {
 					"@id": "schema:CreditCard"
 				},
@@ -886,6 +889,30 @@
 				},
 				"DDxElement": {
 					"@id": "schema:DDxElement"
+				},
+				"DECooperativeCharity": {
+					"@id": "schema:DECooperativeCharity"
+				},
+				"DEFoundationCharity": {
+					"@id": "schema:DEFoundationCharity"
+				},
+				"DEJointStockCompanyCharity": {
+					"@id": "schema:DEJointStockCompanyCharity"
+				},
+				"DELimitedLiabilityCharity": {
+					"@id": "schema:DELimitedLiabilityCharity"
+				},
+				"DENonprofitType": {
+					"@id": "schema:DENonprofitType"
+				},
+				"DENotRegisteredAssociationCharity": {
+					"@id": "schema:DENotRegisteredAssociationCharity"
+				},
+				"DEPublicCharity": {
+					"@id": "schema:DEPublicCharity"
+				},
+				"DERegisteredAssociationCharity": {
+					"@id": "schema:DERegisteredAssociationCharity"
 				},
 				"DJMixAlbum": {
 					"@id": "schema:DJMixAlbum"
@@ -943,6 +970,9 @@
 				},
 				"DeactivateAction": {
 					"@id": "schema:DeactivateAction"
+				},
+				"DeclarationOfConformity": {
+					"@id": "schema:DeclarationOfConformity"
 				},
 				"DecontextualizedContent": {
 					"@id": "schema:DecontextualizedContent"
@@ -1054,6 +1084,9 @@
 				},
 				"DigitalPlatformEnumeration": {
 					"@id": "schema:DigitalPlatformEnumeration"
+				},
+				"DigitalProductPassport": {
+					"@id": "schema:DigitalProductPassport"
 				},
 				"DirectDebit": {
 					"@id": "schema:DirectDebit"
@@ -1282,6 +1315,9 @@
 				},
 				"Enumeration": {
 					"@id": "schema:Enumeration"
+				},
+				"EnvironmentalProductDeclaration": {
+					"@id": "schema:EnvironmentalProductDeclaration"
 				},
 				"Episode": {
 					"@id": "schema:Episode"
@@ -1601,6 +1637,9 @@
 				"Gynecologic": {
 					"@id": "schema:Gynecologic"
 				},
+				"HTML": {
+					"@id": "rdf:HTML"
+				},
 				"HVACBusiness": {
 					"@id": "schema:HVACBusiness"
 				},
@@ -1738,6 +1777,45 @@
 				},
 				"IPTCDigitalSourceEnumeration": {
 					"@id": "schema:IPTCDigitalSourceEnumeration"
+				},
+				"ITAmateurSportsClubCharity": {
+					"@id": "schema:ITAmateurSportsClubCharity"
+				},
+				"ITAssociativeNetworkCharity": {
+					"@id": "schema:ITAssociativeNetworkCharity"
+				},
+				"ITCooperativeCharity": {
+					"@id": "schema:ITCooperativeCharity"
+				},
+				"ITMutualAidCharity": {
+					"@id": "schema:ITMutualAidCharity"
+				},
+				"ITNonprofitType": {
+					"@id": "schema:ITNonprofitType"
+				},
+				"ITOtherThirdSectorEntityCharity": {
+					"@id": "schema:ITOtherThirdSectorEntityCharity"
+				},
+				"ITPhilanthropicEntityCharity": {
+					"@id": "schema:ITPhilanthropicEntityCharity"
+				},
+				"ITSocialCompanyCharity": {
+					"@id": "schema:ITSocialCompanyCharity"
+				},
+				"ITSocialCooperativeCharity": {
+					"@id": "schema:ITSocialCooperativeCharity"
+				},
+				"ITSocialEnterpriseCharity": {
+					"@id": "schema:ITSocialEnterpriseCharity"
+				},
+				"ITSocialPromotionCharity": {
+					"@id": "schema:ITSocialPromotionCharity"
+				},
+				"ITSportCompanyCharity": {
+					"@id": "schema:ITSportCompanyCharity"
+				},
+				"ITVolunteerAssociationCharity": {
+					"@id": "schema:ITVolunteerAssociationCharity"
 				},
 				"IceCreamShop": {
 					"@id": "schema:IceCreamShop"
@@ -2104,6 +2182,9 @@
 				},
 				"MaximumDoseSchedule": {
 					"@id": "schema:MaximumDoseSchedule"
+				},
+				"MaximumRetailPrice": {
+					"@id": "schema:MaximumRetailPrice"
 				},
 				"MayTreatHealthAspect": {
 					"@id": "schema:MayTreatHealthAspect"
@@ -2755,6 +2836,9 @@
 				},
 				"OperatingSystem": {
 					"@id": "schema:OperatingSystem"
+				},
+				"Ophthalmology": {
+					"@id": "schema:Ophthalmology"
 				},
 				"OpinionNewsArticle": {
 					"@id": "schema:OpinionNewsArticle"
@@ -4524,8 +4608,7 @@
 					"@id": "schema:accountablePerson"
 				},
 				"acquireLicensePage": {
-					"@id": "schema:acquireLicensePage",
-					"@type": "@id"
+					"@id": "schema:acquireLicensePage"
 				},
 				"acquiredFrom": {
 					"@id": "schema:acquiredFrom"
@@ -4552,8 +4635,7 @@
 					"@id": "schema:actionStatus"
 				},
 				"actionableFeedbackPolicy": {
-					"@id": "schema:actionableFeedbackPolicy",
-					"@type": "@id"
+					"@id": "schema:actionableFeedbackPolicy"
 				},
 				"activeIngredient": {
 					"@id": "schema:activeIngredient"
@@ -4616,8 +4698,7 @@
 					"@id": "schema:affiliation"
 				},
 				"afterMedia": {
-					"@id": "schema:afterMedia",
-					"@type": "@id"
+					"@id": "schema:afterMedia"
 				},
 				"agent": {
 					"@id": "schema:agent"
@@ -4722,8 +4803,7 @@
 					"@id": "schema:applicationDeadline"
 				},
 				"applicationStartDate": {
-					"@id": "schema:applicationStartDate",
-					"@type": "Date"
+					"@id": "schema:applicationStartDate"
 				},
 				"applicationSubCategory": {
 					"@id": "schema:applicationSubCategory"
@@ -4741,8 +4821,7 @@
 					"@id": "schema:archiveHeld"
 				},
 				"archivedAt": {
-					"@id": "schema:archivedAt",
-					"@type": "@id"
+					"@id": "schema:archivedAt"
 				},
 				"area": {
 					"@id": "schema:area"
@@ -4823,8 +4902,7 @@
 					"@id": "schema:associatedClaimReview"
 				},
 				"associatedDisease": {
-					"@id": "schema:associatedDisease",
-					"@type": "@id"
+					"@id": "schema:associatedDisease"
 				},
 				"associatedMedia": {
 					"@id": "schema:associatedMedia"
@@ -4857,8 +4935,7 @@
 					"@id": "schema:audio"
 				},
 				"auditDate": {
-					"@id": "schema:auditDate",
-					"@type": "Date"
+					"@id": "schema:auditDate"
 				},
 				"authenticator": {
 					"@id": "schema:authenticator"
@@ -4866,16 +4943,17 @@
 				"author": {
 					"@id": "schema:author"
 				},
+				"authorizedRepresentative": {
+					"@id": "schema:authorizedRepresentative"
+				},
 				"availability": {
 					"@id": "schema:availability"
 				},
 				"availabilityEnds": {
-					"@id": "schema:availabilityEnds",
-					"@type": "Date"
+					"@id": "schema:availabilityEnds"
 				},
 				"availabilityStarts": {
-					"@id": "schema:availabilityStarts",
-					"@type": "Date"
+					"@id": "schema:availabilityStarts"
 				},
 				"availableAtOrFrom": {
 					"@id": "schema:availableAtOrFrom"
@@ -4935,8 +5013,7 @@
 					"@id": "schema:bed"
 				},
 				"beforeMedia": {
-					"@id": "schema:beforeMedia",
-					"@type": "@id"
+					"@id": "schema:beforeMedia"
 				},
 				"beneficiaryBank": {
 					"@id": "schema:beneficiaryBank"
@@ -4945,8 +5022,7 @@
 					"@id": "schema:benefits"
 				},
 				"benefitsSummaryUrl": {
-					"@id": "schema:benefitsSummaryUrl",
-					"@type": "@id"
+					"@id": "schema:benefitsSummaryUrl"
 				},
 				"bestRating": {
 					"@id": "schema:bestRating"
@@ -4979,8 +5055,7 @@
 					"@id": "schema:biomechnicalClass"
 				},
 				"birthDate": {
-					"@id": "schema:birthDate",
-					"@type": "Date"
+					"@id": "schema:birthDate"
 				},
 				"birthPlace": {
 					"@id": "schema:birthPlace"
@@ -5241,8 +5316,7 @@
 					"@id": "schema:code"
 				},
 				"codeRepository": {
-					"@id": "schema:codeRepository",
-					"@type": "@id"
+					"@id": "schema:codeRepository"
 				},
 				"codeSampleType": {
 					"@id": "schema:codeSampleType"
@@ -5254,8 +5328,7 @@
 					"@id": "schema:codingSystem"
 				},
 				"colleague": {
-					"@id": "schema:colleague",
-					"@type": "@id"
+					"@id": "schema:colleague"
 				},
 				"colleagues": {
 					"@id": "schema:colleagues"
@@ -5270,8 +5343,7 @@
 					"@id": "schema:color"
 				},
 				"colorSwatch": {
-					"@id": "schema:colorSwatch",
-					"@type": "@id"
+					"@id": "schema:colorSwatch"
 				},
 				"colorist": {
 					"@id": "schema:colorist"
@@ -5286,8 +5358,7 @@
 					"@id": "schema:commentText"
 				},
 				"commentTime": {
-					"@id": "schema:commentTime",
-					"@type": "Date"
+					"@id": "schema:commentTime"
 				},
 				"companyRegistration": {
 					"@id": "schema:companyRegistration"
@@ -5314,8 +5385,10 @@
 					"@id": "schema:connectedTo"
 				},
 				"constraintProperty": {
-					"@id": "schema:constraintProperty",
-					"@type": "@id"
+					"@id": "schema:constraintProperty"
+				},
+				"consumerNotice": {
+					"@id": "schema:consumerNotice"
 				},
 				"contactOption": {
 					"@id": "schema:contactOption"
@@ -5360,8 +5433,7 @@
 					"@id": "schema:contentType"
 				},
 				"contentUrl": {
-					"@id": "schema:contentUrl",
-					"@type": "@id"
+					"@id": "schema:contentUrl"
 				},
 				"contraindication": {
 					"@id": "schema:contraindication"
@@ -5388,8 +5460,7 @@
 					"@id": "schema:correction"
 				},
 				"correctionsPolicy": {
-					"@id": "schema:correctionsPolicy",
-					"@type": "@id"
+					"@id": "schema:correctionsPolicy"
 				},
 				"costCategory": {
 					"@id": "schema:costCategory"
@@ -5545,32 +5616,25 @@
 					"@id": "schema:datasetTimeInterval"
 				},
 				"dateCreated": {
-					"@id": "schema:dateCreated",
-					"@type": "Date"
+					"@id": "schema:dateCreated"
 				},
 				"dateDeleted": {
-					"@id": "schema:dateDeleted",
-					"@type": "Date"
+					"@id": "schema:dateDeleted"
 				},
 				"dateIssued": {
-					"@id": "schema:dateIssued",
-					"@type": "Date"
+					"@id": "schema:dateIssued"
 				},
 				"dateModified": {
-					"@id": "schema:dateModified",
-					"@type": "Date"
+					"@id": "schema:dateModified"
 				},
 				"datePosted": {
-					"@id": "schema:datePosted",
-					"@type": "Date"
+					"@id": "schema:datePosted"
 				},
 				"datePublished": {
-					"@id": "schema:datePublished",
-					"@type": "Date"
+					"@id": "schema:datePublished"
 				},
 				"dateRead": {
-					"@id": "schema:dateRead",
-					"@type": "Date"
+					"@id": "schema:dateRead"
 				},
 				"dateReceived": {
 					"@id": "schema:dateReceived"
@@ -5579,8 +5643,7 @@
 					"@id": "schema:dateSent"
 				},
 				"dateVehicleFirstRegistered": {
-					"@id": "schema:dateVehicleFirstRegistered",
-					"@type": "Date"
+					"@id": "schema:dateVehicleFirstRegistered"
 				},
 				"dateline": {
 					"@id": "schema:dateline"
@@ -5589,8 +5652,7 @@
 					"@id": "schema:dayOfWeek"
 				},
 				"deathDate": {
-					"@id": "schema:deathDate",
-					"@type": "Date"
+					"@id": "schema:deathDate"
 				},
 				"deathPlace": {
 					"@id": "schema:deathPlace"
@@ -5695,23 +5757,19 @@
 					"@id": "schema:discusses"
 				},
 				"discussionUrl": {
-					"@id": "schema:discussionUrl",
-					"@type": "@id"
+					"@id": "schema:discussionUrl"
 				},
 				"diseasePreventionInfo": {
-					"@id": "schema:diseasePreventionInfo",
-					"@type": "@id"
+					"@id": "schema:diseasePreventionInfo"
 				},
 				"diseaseSpreadStatistics": {
-					"@id": "schema:diseaseSpreadStatistics",
-					"@type": "@id"
+					"@id": "schema:diseaseSpreadStatistics"
 				},
 				"displayLocation": {
 					"@id": "schema:displayLocation"
 				},
 				"dissolutionDate": {
-					"@id": "schema:dissolutionDate",
-					"@type": "Date"
+					"@id": "schema:dissolutionDate"
 				},
 				"distance": {
 					"@id": "schema:distance"
@@ -5723,16 +5781,13 @@
 					"@id": "schema:distribution"
 				},
 				"diversityPolicy": {
-					"@id": "schema:diversityPolicy",
-					"@type": "@id"
+					"@id": "schema:diversityPolicy"
 				},
 				"diversityStaffingReport": {
-					"@id": "schema:diversityStaffingReport",
-					"@type": "@id"
+					"@id": "schema:diversityStaffingReport"
 				},
 				"documentation": {
-					"@id": "schema:documentation",
-					"@type": "@id"
+					"@id": "schema:documentation"
 				},
 				"doesNotShip": {
 					"@id": "schema:doesNotShip"
@@ -5762,8 +5817,7 @@
 					"@id": "schema:downPayment"
 				},
 				"downloadUrl": {
-					"@id": "schema:downloadUrl",
-					"@type": "@id"
+					"@id": "schema:downloadUrl"
 				},
 				"downvoteCount": {
 					"@id": "schema:downvoteCount"
@@ -5802,8 +5856,7 @@
 					"@id": "schema:durationOfWarranty"
 				},
 				"duringMedia": {
-					"@id": "schema:duringMedia",
-					"@type": "@id"
+					"@id": "schema:duringMedia"
 				},
 				"earlyPrepaymentPenalty": {
 					"@id": "schema:earlyPrepaymentPenalty"
@@ -5869,8 +5922,7 @@
 					"@id": "schema:email"
 				},
 				"embedUrl": {
-					"@id": "schema:embedUrl",
-					"@type": "@id"
+					"@id": "schema:embedUrl"
 				},
 				"embeddedTextCaption": {
 					"@id": "schema:embeddedTextCaption"
@@ -5912,8 +5964,7 @@
 					"@id": "schema:encodings"
 				},
 				"endDate": {
-					"@id": "schema:endDate",
-					"@type": "Date"
+					"@id": "schema:endDate"
 				},
 				"endOffset": {
 					"@id": "schema:endOffset"
@@ -5979,8 +6030,7 @@
 					"@id": "schema:estimatesRiskOf"
 				},
 				"ethicsPolicy": {
-					"@id": "schema:ethicsPolicy",
-					"@type": "@id"
+					"@id": "schema:ethicsPolicy"
 				},
 				"event": {
 					"@id": "schema:event"
@@ -6007,8 +6057,7 @@
 					"@id": "schema:exampleOfWork"
 				},
 				"exceptDate": {
-					"@id": "schema:exceptDate",
-					"@type": "Date"
+					"@id": "schema:exceptDate"
 				},
 				"exchangeRateSpread": {
 					"@id": "schema:exchangeRateSpread"
@@ -6032,12 +6081,10 @@
 					"@id": "schema:exifData"
 				},
 				"expectedArrivalFrom": {
-					"@id": "schema:expectedArrivalFrom",
-					"@type": "Date"
+					"@id": "schema:expectedArrivalFrom"
 				},
 				"expectedArrivalUntil": {
-					"@id": "schema:expectedArrivalUntil",
-					"@type": "Date"
+					"@id": "schema:expectedArrivalUntil"
 				},
 				"expectedPrognosis": {
 					"@id": "schema:expectedPrognosis"
@@ -6055,8 +6102,7 @@
 					"@id": "schema:expertConsiderations"
 				},
 				"expires": {
-					"@id": "schema:expires",
-					"@type": "Date"
+					"@id": "schema:expires"
 				},
 				"expressedIn": {
 					"@id": "schema:expressedIn"
@@ -6137,8 +6183,7 @@
 					"@id": "schema:founders"
 				},
 				"foundingDate": {
-					"@id": "schema:foundingDate",
-					"@type": "Date"
+					"@id": "schema:foundingDate"
 				},
 				"foundingLocation": {
 					"@id": "schema:foundingLocation"
@@ -6195,8 +6240,7 @@
 					"@id": "schema:gameItem"
 				},
 				"gameLocation": {
-					"@id": "schema:gameLocation",
-					"@type": "@id"
+					"@id": "schema:gameLocation"
 				},
 				"gamePlatform": {
 					"@id": "schema:gamePlatform"
@@ -6256,8 +6300,7 @@
 					"@id": "schema:geographicArea"
 				},
 				"gettingTestedInfo": {
-					"@id": "schema:gettingTestedInfo",
-					"@type": "@id"
+					"@id": "schema:gettingTestedInfo"
 				},
 				"givenName": {
 					"@id": "schema:givenName"
@@ -6299,8 +6342,7 @@
 					"@id": "schema:guideline"
 				},
 				"guidelineDate": {
-					"@id": "schema:guidelineDate",
-					"@type": "Date"
+					"@id": "schema:guidelineDate"
 				},
 				"guidelineSubject": {
 					"@id": "schema:guidelineSubject"
@@ -6344,6 +6386,9 @@
 				"hasDigitalDocumentPermission": {
 					"@id": "schema:hasDigitalDocumentPermission"
 				},
+				"hasDigitalProductPassport": {
+					"@id": "schema:hasDigitalProductPassport"
+				},
 				"hasDriveThroughService": {
 					"@id": "schema:hasDriveThroughService"
 				},
@@ -6354,15 +6399,13 @@
 					"@id": "schema:hasEnergyEfficiencyCategory"
 				},
 				"hasGS1DigitalLink": {
-					"@id": "schema:hasGS1DigitalLink",
-					"@type": "@id"
+					"@id": "schema:hasGS1DigitalLink"
 				},
 				"hasHealthAspect": {
 					"@id": "schema:hasHealthAspect"
 				},
 				"hasMap": {
-					"@id": "schema:hasMap",
-					"@type": "@id"
+					"@id": "schema:hasMap"
 				},
 				"hasMeasurement": {
 					"@id": "schema:hasMeasurement"
@@ -6383,8 +6426,7 @@
 					"@id": "schema:hasMerchantReturnPolicy"
 				},
 				"hasMolecularFunction": {
-					"@id": "schema:hasMolecularFunction",
-					"@type": "@id"
+					"@id": "schema:hasMolecularFunction"
 				},
 				"hasOccupation": {
 					"@id": "schema:hasOccupation"
@@ -6459,8 +6501,7 @@
 					"@id": "schema:healthPlanId"
 				},
 				"healthPlanMarketingUrl": {
-					"@id": "schema:healthPlanMarketingUrl",
-					"@type": "@id"
+					"@id": "schema:healthPlanMarketingUrl"
 				},
 				"healthPlanNetworkId": {
 					"@id": "schema:healthPlanNetworkId"
@@ -6532,11 +6573,13 @@
 					"@id": "schema:illustrator"
 				},
 				"image": {
-					"@id": "schema:image",
-					"@type": "@id"
+					"@id": "schema:image"
 				},
 				"imagingTechnique": {
 					"@id": "schema:imagingTechnique"
+				},
+				"importer": {
+					"@id": "schema:importer"
 				},
 				"inAlbum": {
 					"@id": "schema:inAlbum"
@@ -6551,12 +6594,10 @@
 					"@id": "schema:inChIKey"
 				},
 				"inCodeSet": {
-					"@id": "schema:inCodeSet",
-					"@type": "@id"
+					"@id": "schema:inCodeSet"
 				},
 				"inDefinedTermSet": {
-					"@id": "schema:inDefinedTermSet",
-					"@type": "@id"
+					"@id": "schema:inDefinedTermSet"
 				},
 				"inLanguage": {
 					"@id": "schema:inLanguage"
@@ -6646,8 +6687,7 @@
 					"@id": "schema:insertion"
 				},
 				"installUrl": {
-					"@id": "schema:installUrl",
-					"@type": "@id"
+					"@id": "schema:installUrl"
 				},
 				"instructor": {
 					"@id": "schema:instructor"
@@ -6701,12 +6741,10 @@
 					"@id": "schema:isAvailableGenerically"
 				},
 				"isBasedOn": {
-					"@id": "schema:isBasedOn",
-					"@type": "@id"
+					"@id": "schema:isBasedOn"
 				},
 				"isBasedOnUrl": {
-					"@id": "schema:isBasedOnUrl",
-					"@type": "@id"
+					"@id": "schema:isBasedOnUrl"
 				},
 				"isConsumableFor": {
 					"@id": "schema:isConsumableFor"
@@ -6721,19 +6759,19 @@
 					"@id": "schema:isGift"
 				},
 				"isInvolvedInBiologicalProcess": {
-					"@id": "schema:isInvolvedInBiologicalProcess",
-					"@type": "@id"
+					"@id": "schema:isInvolvedInBiologicalProcess"
 				},
 				"isLiveBroadcast": {
 					"@id": "schema:isLiveBroadcast"
 				},
 				"isLocatedInSubcellularLocation": {
-					"@id": "schema:isLocatedInSubcellularLocation",
-					"@type": "@id"
+					"@id": "schema:isLocatedInSubcellularLocation"
+				},
+				"isOftenBoughtWith": {
+					"@id": "schema:isOftenBoughtWith"
 				},
 				"isPartOf": {
-					"@id": "schema:isPartOf",
-					"@type": "@id"
+					"@id": "schema:isPartOf"
 				},
 				"isPartOfBioChemEntity": {
 					"@id": "schema:isPartOfBioChemEntity"
@@ -6819,6 +6857,9 @@
 				"itemOffered": {
 					"@id": "schema:itemOffered"
 				},
+				"itemPopularity": {
+					"@id": "schema:itemPopularity"
+				},
 				"itemReviewed": {
 					"@id": "schema:itemReviewed"
 				},
@@ -6833,6 +6874,9 @@
 				},
 				"jobBenefits": {
 					"@id": "schema:jobBenefits"
+				},
+				"jobDuration": {
+					"@id": "schema:jobDuration"
 				},
 				"jobImmediateStart": {
 					"@id": "schema:jobImmediateStart"
@@ -6868,8 +6912,7 @@
 					"@id": "schema:knowsLanguage"
 				},
 				"labelDetails": {
-					"@id": "schema:labelDetails",
-					"@type": "@id"
+					"@id": "schema:labelDetails"
 				},
 				"landlord": {
 					"@id": "schema:landlord"
@@ -6878,15 +6921,13 @@
 					"@id": "schema:language"
 				},
 				"lastReviewed": {
-					"@id": "schema:lastReviewed",
-					"@type": "Date"
+					"@id": "schema:lastReviewed"
 				},
 				"latitude": {
 					"@id": "schema:latitude"
 				},
 				"layoutImage": {
-					"@id": "schema:layoutImage",
-					"@type": "@id"
+					"@id": "schema:layoutImage"
 				},
 				"learningResourceType": {
 					"@id": "schema:learningResourceType"
@@ -6928,16 +6969,13 @@
 					"@id": "schema:legislationCountersignedBy"
 				},
 				"legislationDate": {
-					"@id": "schema:legislationDate",
-					"@type": "Date"
+					"@id": "schema:legislationDate"
 				},
 				"legislationDateOfApplicability": {
-					"@id": "schema:legislationDateOfApplicability",
-					"@type": "Date"
+					"@id": "schema:legislationDateOfApplicability"
 				},
 				"legislationDateVersion": {
-					"@id": "schema:legislationDateVersion",
-					"@type": "Date"
+					"@id": "schema:legislationDateVersion"
 				},
 				"legislationEnsuresImplementationOf": {
 					"@id": "schema:legislationEnsuresImplementationOf"
@@ -6985,8 +7023,7 @@
 					"@id": "schema:letterer"
 				},
 				"license": {
-					"@id": "schema:license",
-					"@type": "@id"
+					"@id": "schema:license"
 				},
 				"lifeEvent": {
 					"@id": "schema:lifeEvent"
@@ -7031,8 +7068,7 @@
 					"@id": "schema:lodgingUnitType"
 				},
 				"logo": {
-					"@id": "schema:logo",
-					"@type": "@id"
+					"@id": "schema:logo"
 				},
 				"longitude": {
 					"@id": "schema:longitude"
@@ -7056,8 +7092,7 @@
 					"@id": "schema:mainEntity"
 				},
 				"mainEntityOfPage": {
-					"@id": "schema:mainEntityOfPage",
-					"@type": "@id"
+					"@id": "schema:mainEntityOfPage"
 				},
 				"maintainer": {
 					"@id": "schema:maintainer"
@@ -7069,22 +7104,19 @@
 					"@id": "schema:manufacturer"
 				},
 				"map": {
-					"@id": "schema:map",
-					"@type": "@id"
+					"@id": "schema:map"
 				},
 				"mapType": {
 					"@id": "schema:mapType"
 				},
 				"maps": {
-					"@id": "schema:maps",
-					"@type": "@id"
+					"@id": "schema:maps"
 				},
 				"marginOfError": {
 					"@id": "schema:marginOfError"
 				},
 				"masthead": {
-					"@id": "schema:masthead",
-					"@type": "@id"
+					"@id": "schema:masthead"
 				},
 				"material": {
 					"@id": "schema:material"
@@ -7189,12 +7221,10 @@
 					"@id": "schema:merchant"
 				},
 				"merchantReturnDays": {
-					"@id": "schema:merchantReturnDays",
-					"@type": "Date"
+					"@id": "schema:merchantReturnDays"
 				},
 				"merchantReturnLink": {
-					"@id": "schema:merchantReturnLink",
-					"@type": "@id"
+					"@id": "schema:merchantReturnLink"
 				},
 				"messageAttachment": {
 					"@id": "schema:messageAttachment"
@@ -7208,12 +7238,14 @@
 				"minValue": {
 					"@id": "schema:minValue"
 				},
+				"minimumOrderValue": {
+					"@id": "schema:minimumOrderValue"
+				},
 				"minimumPaymentDue": {
 					"@id": "schema:minimumPaymentDue"
 				},
 				"missionCoveragePrioritiesPolicy": {
-					"@id": "schema:missionCoveragePrioritiesPolicy",
-					"@type": "@id"
+					"@id": "schema:missionCoveragePrioritiesPolicy"
 				},
 				"mobileUrl": {
 					"@id": "schema:mobileUrl"
@@ -7222,8 +7254,7 @@
 					"@id": "schema:model"
 				},
 				"modelDate": {
-					"@id": "schema:modelDate",
-					"@type": "Date"
+					"@id": "schema:modelDate"
 				},
 				"modifiedTime": {
 					"@id": "schema:modifiedTime"
@@ -7298,15 +7329,13 @@
 					"@id": "schema:netWorth"
 				},
 				"newsUpdatesAndGuidelines": {
-					"@id": "schema:newsUpdatesAndGuidelines",
-					"@type": "@id"
+					"@id": "schema:newsUpdatesAndGuidelines"
 				},
 				"nextItem": {
 					"@id": "schema:nextItem"
 				},
 				"noBylinesPolicy": {
-					"@id": "schema:noBylinesPolicy",
-					"@type": "@id"
+					"@id": "schema:noBylinesPolicy"
 				},
 				"nonEqual": {
 					"@id": "schema:nonEqual"
@@ -7414,8 +7443,7 @@
 					"@id": "schema:observationAbout"
 				},
 				"observationDate": {
-					"@id": "schema:observationDate",
-					"@type": "Date"
+					"@id": "schema:observationDate"
 				},
 				"observationPeriod": {
 					"@id": "schema:observationPeriod"
@@ -7463,8 +7491,7 @@
 					"@id": "schema:option"
 				},
 				"orderDate": {
-					"@id": "schema:orderDate",
-					"@type": "Date"
+					"@id": "schema:orderDate"
 				},
 				"orderDelivery": {
 					"@id": "schema:orderDelivery"
@@ -7503,8 +7530,7 @@
 					"@id": "schema:originalMediaContextDescription"
 				},
 				"originalMediaLink": {
-					"@id": "schema:originalMediaLink",
-					"@type": "@id"
+					"@id": "schema:originalMediaLink"
 				},
 				"originatesFrom": {
 					"@id": "schema:originatesFrom"
@@ -7606,8 +7632,7 @@
 					"@id": "schema:paymentDue"
 				},
 				"paymentDueDate": {
-					"@id": "schema:paymentDueDate",
-					"@type": "Date"
+					"@id": "schema:paymentDueDate"
 				},
 				"paymentMethod": {
 					"@id": "schema:paymentMethod"
@@ -7622,8 +7647,7 @@
 					"@id": "schema:paymentStatus"
 				},
 				"paymentUrl": {
-					"@id": "schema:paymentUrl",
-					"@type": "@id"
+					"@id": "schema:paymentUrl"
 				},
 				"penciler": {
 					"@id": "schema:penciler"
@@ -7764,8 +7788,7 @@
 					"@id": "schema:preparation"
 				},
 				"prescribingInfo": {
-					"@id": "schema:prescribingInfo",
-					"@type": "@id"
+					"@id": "schema:prescribingInfo"
 				},
 				"prescriptionStatus": {
 					"@id": "schema:prescriptionStatus"
@@ -7774,8 +7797,7 @@
 					"@id": "schema:previousItem"
 				},
 				"previousStartDate": {
-					"@id": "schema:previousStartDate",
-					"@type": "Date"
+					"@id": "schema:previousStartDate"
 				},
 				"price": {
 					"@id": "schema:price"
@@ -7799,8 +7821,7 @@
 					"@id": "schema:priceType"
 				},
 				"priceValidUntil": {
-					"@id": "schema:priceValidUntil",
-					"@type": "Date"
+					"@id": "schema:priceValidUntil"
 				},
 				"primaryImageOfPage": {
 					"@id": "schema:primaryImageOfPage"
@@ -7848,8 +7869,7 @@
 					"@id": "schema:productReturnDays"
 				},
 				"productReturnLink": {
-					"@id": "schema:productReturnLink",
-					"@type": "@id"
+					"@id": "schema:productReturnLink"
 				},
 				"productSupported": {
 					"@id": "schema:productSupported"
@@ -7858,8 +7878,7 @@
 					"@id": "schema:productionCompany"
 				},
 				"productionDate": {
-					"@id": "schema:productionDate",
-					"@type": "Date"
+					"@id": "schema:productionDate"
 				},
 				"proficiencyLevel": {
 					"@id": "schema:proficiencyLevel"
@@ -7913,8 +7932,7 @@
 					"@id": "schema:publicAccess"
 				},
 				"publicTransportClosuresInfo": {
-					"@id": "schema:publicTransportClosuresInfo",
-					"@type": "@id"
+					"@id": "schema:publicTransportClosuresInfo"
 				},
 				"publication": {
 					"@id": "schema:publication"
@@ -7935,12 +7953,10 @@
 					"@id": "schema:publisherImprint"
 				},
 				"publishingPrinciples": {
-					"@id": "schema:publishingPrinciples",
-					"@type": "@id"
+					"@id": "schema:publishingPrinciples"
 				},
 				"purchaseDate": {
-					"@id": "schema:purchaseDate",
-					"@type": "Date"
+					"@id": "schema:purchaseDate"
 				},
 				"purchasePriceLimit": {
 					"@id": "schema:purchasePriceLimit"
@@ -7955,8 +7971,7 @@
 					"@id": "schema:qualifiedExpense"
 				},
 				"quarantineGuidelines": {
-					"@id": "schema:quarantineGuidelines",
-					"@type": "@id"
+					"@id": "schema:quarantineGuidelines"
 				},
 				"query": {
 					"@id": "schema:query"
@@ -8039,6 +8054,9 @@
 				"recourseLoan": {
 					"@id": "schema:recourseLoan"
 				},
+				"recycledContentPercentage": {
+					"@id": "schema:recycledContentPercentage"
+				},
 				"referee": {
 					"@id": "schema:referee"
 				},
@@ -8067,8 +8085,7 @@
 					"@id": "schema:relatedDrug"
 				},
 				"relatedLink": {
-					"@id": "schema:relatedLink",
-					"@type": "@id"
+					"@id": "schema:relatedLink"
 				},
 				"relatedStructure": {
 					"@id": "schema:relatedStructure"
@@ -8080,8 +8097,7 @@
 					"@id": "schema:relatedTo"
 				},
 				"releaseDate": {
-					"@id": "schema:releaseDate",
-					"@type": "Date"
+					"@id": "schema:releaseDate"
 				},
 				"releaseNotes": {
 					"@id": "schema:releaseNotes"
@@ -8120,8 +8136,7 @@
 					"@id": "schema:replacer"
 				},
 				"replyToUrl": {
-					"@id": "schema:replyToUrl",
-					"@type": "@id"
+					"@id": "schema:replyToUrl"
 				},
 				"reportNumber": {
 					"@id": "schema:reportNumber"
@@ -8259,8 +8274,7 @@
 					"@id": "schema:salaryUponCompletion"
 				},
 				"sameAs": {
-					"@id": "schema:sameAs",
-					"@type": "@id"
+					"@id": "schema:sameAs"
 				},
 				"sampleType": {
 					"@id": "schema:sampleType"
@@ -8272,41 +8286,34 @@
 					"@id": "schema:scheduleTimezone"
 				},
 				"scheduledPaymentDate": {
-					"@id": "schema:scheduledPaymentDate",
-					"@type": "Date"
+					"@id": "schema:scheduledPaymentDate"
 				},
 				"scheduledTime": {
-					"@id": "schema:scheduledTime",
-					"@type": "Date"
+					"@id": "schema:scheduledTime"
 				},
 				"schemaVersion": {
 					"@id": "schema:schemaVersion"
 				},
 				"schoolClosuresInfo": {
-					"@id": "schema:schoolClosuresInfo",
-					"@type": "@id"
+					"@id": "schema:schoolClosuresInfo"
 				},
 				"screenCount": {
 					"@id": "schema:screenCount"
 				},
 				"screenshot": {
-					"@id": "schema:screenshot",
-					"@type": "@id"
+					"@id": "schema:screenshot"
 				},
 				"sdDatePublished": {
-					"@id": "schema:sdDatePublished",
-					"@type": "Date"
+					"@id": "schema:sdDatePublished"
 				},
 				"sdLicense": {
-					"@id": "schema:sdLicense",
-					"@type": "@id"
+					"@id": "schema:sdLicense"
 				},
 				"sdPublisher": {
 					"@id": "schema:sdPublisher"
 				},
 				"season": {
-					"@id": "schema:season",
-					"@type": "@id"
+					"@id": "schema:season"
 				},
 				"seasonNumber": {
 					"@id": "schema:seasonNumber"
@@ -8396,8 +8403,7 @@
 					"@id": "schema:serviceType"
 				},
 				"serviceUrl": {
-					"@id": "schema:serviceUrl",
-					"@type": "@id"
+					"@id": "schema:serviceUrl"
 				},
 				"servingSize": {
 					"@id": "schema:servingSize"
@@ -8427,8 +8433,7 @@
 					"@id": "schema:shippingRate"
 				},
 				"shippingSettingsLink": {
-					"@id": "schema:shippingSettingsLink",
-					"@type": "@id"
+					"@id": "schema:shippingSettingsLink"
 				},
 				"sibling": {
 					"@id": "schema:sibling"
@@ -8446,12 +8451,10 @@
 					"@id": "schema:significance"
 				},
 				"significantLink": {
-					"@id": "schema:significantLink",
-					"@type": "@id"
+					"@id": "schema:significantLink"
 				},
 				"significantLinks": {
-					"@id": "schema:significantLinks",
-					"@type": "@id"
+					"@id": "schema:significantLinks"
 				},
 				"size": {
 					"@id": "schema:size"
@@ -8508,8 +8511,7 @@
 					"@id": "schema:spatialCoverage"
 				},
 				"speakable": {
-					"@id": "schema:speakable",
-					"@type": "@id"
+					"@id": "schema:speakable"
 				},
 				"specialCommitments": {
 					"@id": "schema:specialCommitments"
@@ -8519,6 +8521,9 @@
 				},
 				"specialty": {
 					"@id": "schema:specialty"
+				},
+				"specification": {
+					"@id": "schema:specification"
 				},
 				"speechToTextMarkup": {
 					"@id": "schema:speechToTextMarkup"
@@ -8557,8 +8562,7 @@
 					"@id": "schema:starRating"
 				},
 				"startDate": {
-					"@id": "schema:startDate",
-					"@type": "Date"
+					"@id": "schema:startDate"
 				},
 				"startOffset": {
 					"@id": "schema:startOffset"
@@ -8641,6 +8645,9 @@
 				"subjectOf": {
 					"@id": "schema:subjectOf"
 				},
+				"substanceOfConcern": {
+					"@id": "schema:substanceOfConcern"
+				},
 				"subtitleLanguage": {
 					"@id": "schema:subtitleLanguage"
 				},
@@ -8693,8 +8700,7 @@
 					"@id": "schema:syllabusSections"
 				},
 				"target": {
-					"@id": "schema:target",
-					"@type": "@id"
+					"@id": "schema:target"
 				},
 				"targetCollection": {
 					"@id": "schema:targetCollection"
@@ -8715,8 +8721,7 @@
 					"@id": "schema:targetProduct"
 				},
 				"targetUrl": {
-					"@id": "schema:targetUrl",
-					"@type": "@id"
+					"@id": "schema:targetUrl"
 				},
 				"taxID": {
 					"@id": "schema:taxID"
@@ -8761,8 +8766,7 @@
 					"@id": "schema:thumbnail"
 				},
 				"thumbnailUrl": {
-					"@id": "schema:thumbnailUrl",
-					"@type": "@id"
+					"@id": "schema:thumbnailUrl"
 				},
 				"tickerSymbol": {
 					"@id": "schema:tickerSymbol"
@@ -8834,8 +8838,7 @@
 					"@id": "schema:totalTime"
 				},
 				"tourBookingPage": {
-					"@id": "schema:tourBookingPage",
-					"@type": "@id"
+					"@id": "schema:tourBookingPage"
 				},
 				"touristType": {
 					"@id": "schema:touristType"
@@ -8847,8 +8850,7 @@
 					"@id": "schema:trackingNumber"
 				},
 				"trackingUrl": {
-					"@id": "schema:trackingUrl",
-					"@type": "@id"
+					"@id": "schema:trackingUrl"
 				},
 				"tracks": {
 					"@id": "schema:tracks"
@@ -8890,8 +8892,7 @@
 					"@id": "schema:transmissionMethod"
 				},
 				"travelBans": {
-					"@id": "schema:travelBans",
-					"@type": "@id"
+					"@id": "schema:travelBans"
 				},
 				"trialDesign": {
 					"@id": "schema:trialDesign"
@@ -8927,22 +8928,19 @@
 					"@id": "schema:unitText"
 				},
 				"unnamedSourcesPolicy": {
-					"@id": "schema:unnamedSourcesPolicy",
-					"@type": "@id"
+					"@id": "schema:unnamedSourcesPolicy"
 				},
 				"unsaturatedFatContent": {
 					"@id": "schema:unsaturatedFatContent"
 				},
 				"uploadDate": {
-					"@id": "schema:uploadDate",
-					"@type": "Date"
+					"@id": "schema:uploadDate"
 				},
 				"upvoteCount": {
 					"@id": "schema:upvoteCount"
 				},
 				"url": {
-					"@id": "schema:url",
-					"@type": "@id"
+					"@id": "schema:url"
 				},
 				"urlTemplate": {
 					"@id": "schema:urlTemplate"
@@ -8951,8 +8949,7 @@
 					"@id": "schema:usNPI"
 				},
 				"usageInfo": {
-					"@id": "schema:usageInfo",
-					"@type": "@id"
+					"@id": "schema:usageInfo"
 				},
 				"usedToDiagnose": {
 					"@id": "schema:usedToDiagnose"
@@ -8976,25 +8973,25 @@
 					"@id": "schema:validForMemberTier"
 				},
 				"validFrom": {
-					"@id": "schema:validFrom",
-					"@type": "Date"
+					"@id": "schema:validFrom"
 				},
 				"validIn": {
 					"@id": "schema:validIn"
 				},
 				"validThrough": {
-					"@id": "schema:validThrough",
-					"@type": "Date"
+					"@id": "schema:validThrough"
 				},
 				"validUntil": {
-					"@id": "schema:validUntil",
-					"@type": "Date"
+					"@id": "schema:validUntil"
 				},
 				"value": {
 					"@id": "schema:value"
 				},
 				"valueAddedTaxIncluded": {
 					"@id": "schema:valueAddedTaxIncluded"
+				},
+				"valueGroup": {
+					"@id": "schema:valueGroup"
 				},
 				"valueMaxLength": {
 					"@id": "schema:valueMaxLength"
@@ -9045,8 +9042,7 @@
 					"@id": "schema:vehicleInteriorType"
 				},
 				"vehicleModelDate": {
-					"@id": "schema:vehicleModelDate",
-					"@type": "Date"
+					"@id": "schema:vehicleModelDate"
 				},
 				"vehicleSeatingCapacity": {
 					"@id": "schema:vehicleSeatingCapacity"
@@ -9061,8 +9057,7 @@
 					"@id": "schema:vendor"
 				},
 				"verificationFactCheckingPolicy": {
-					"@id": "schema:verificationFactCheckingPolicy",
-					"@type": "@id"
+					"@id": "schema:verificationFactCheckingPolicy"
 				},
 				"version": {
 					"@id": "schema:version"
@@ -9098,8 +9093,7 @@
 					"@id": "schema:webCheckinTime"
 				},
 				"webFeed": {
-					"@id": "schema:webFeed",
-					"@type": "@id"
+					"@id": "schema:webFeed"
 				},
 				"weight": {
 					"@id": "schema:weight"
@@ -9934,10 +9928,16 @@
 			"@context": {
 				"type": "@type",
 				"id": "@id",
-				"schema": "http://schema.org/",
-				"codemeta": "https://codemeta.github.io/terms/",
+				"schema": "https://schema.org/",
+				"codemeta": "https://w3id.org/codemeta/terms/",
 				"Organization": {
 					"@id": "schema:Organization"
+				},
+				"ContactPoint": {
+					"@id": "schema:ContactPoint"
+				},
+				"DefinedTerm": {
+					"@id": "schema:DefinedTerm"
 				},
 				"Person": {
 					"@id": "schema:Person"
@@ -9954,6 +9954,12 @@
 				"SoftwareApplication": {
 					"@id": "schema:SoftwareApplication"
 				},
+				"WebAPI": {
+					"@id": "schema:WebAPI"
+				},
+				"WebApplication": {
+					"@id": "schema:WebApplication"
+				},
 				"Text": {
 					"@id": "schema:Text"
 				},
@@ -9967,22 +9973,26 @@
 					"@id": "schema:affiliation"
 				},
 				"applicationCategory": {
-					"@id": "schema:applicationCategory",
-					"@type": "@id"
+					"@id": "schema:applicationCategory"
 				},
 				"applicationSubCategory": {
-					"@id": "schema:applicationSubCategory",
-					"@type": "@id"
+					"@id": "schema:applicationSubCategory"
 				},
 				"citation": {
 					"@id": "schema:citation"
 				},
 				"codeRepository": {
-					"@id": "schema:codeRepository",
-					"@type": "@id"
+					"@id": "schema:codeRepository"
+				},
+				"contactPoint": {
+					"@id": "schema:contactPoint"
+				},
+				"contactType": {
+					"@id": "schema:contactType"
 				},
 				"contributor": {
-					"@id": "schema:contributor"
+					"@id": "schema:contributor",
+					"@container": "@list"
 				},
 				"copyrightHolder": {
 					"@id": "schema:copyrightHolder"
@@ -10015,24 +10025,24 @@
 				"editor": {
 					"@id": "schema:editor"
 				},
-				"encoding": {
-					"@id": "schema:encoding"
+				"encodingFormat": {
+					"@id": "schema:encodingFormat"
 				},
 				"endDate": {
-					"@id": "schema:endDate"
+					"@id": "schema:endDate",
+					"@type": "schema:Date"
 				},
 				"familyName": {
 					"@id": "schema:familyName"
-				},
-				"fileFormat": {
-					"@id": "schema:fileFormat",
-					"@type": "@id"
 				},
 				"fileSize": {
 					"@id": "schema:fileSize"
 				},
 				"funder": {
 					"@id": "schema:funder"
+				},
+				"funding": {
+					"@id": "schema:funding"
 				},
 				"givenName": {
 					"@id": "schema:givenName"
@@ -10041,8 +10051,7 @@
 					"@id": "schema:hasPart"
 				},
 				"identifier": {
-					"@id": "schema:identifier",
-					"@type": "@id"
+					"@id": "schema:identifier"
 				},
 				"installUrl": {
 					"@id": "schema:installUrl",
@@ -10052,7 +10061,8 @@
 					"@id": "schema:isAccessibleForFree"
 				},
 				"isPartOf": {
-					"@id": "schema:isPartOf"
+					"@id": "schema:isPartOf",
+					"@type": "@id"
 				},
 				"keywords": {
 					"@id": "schema:keywords"
@@ -10061,9 +10071,11 @@
 					"@id": "schema:license",
 					"@type": "@id"
 				},
+				"maintainer": {
+					"@id": "schema:maintainer"
+				},
 				"memoryRequirements": {
-					"@id": "schema:memoryRequirements",
-					"@type": "@id"
+					"@id": "schema:memoryRequirements"
 				},
 				"name": {
 					"@id": "schema:name"
@@ -10073,9 +10085,6 @@
 				},
 				"permissions": {
 					"@id": "schema:permissions"
-				},
-				"position": {
-					"@id": "schema:position"
 				},
 				"processorRequirements": {
 					"@id": "schema:processorRequirements"
@@ -10123,8 +10132,7 @@
 					"@id": "schema:softwareHelp"
 				},
 				"softwareRequirements": {
-					"@id": "schema:softwareRequirements",
-					"@type": "@id"
+					"@id": "schema:softwareRequirements"
 				},
 				"softwareVersion": {
 					"@id": "schema:softwareVersion"
@@ -10133,11 +10141,11 @@
 					"@id": "schema:sponsor"
 				},
 				"startDate": {
-					"@id": "schema:startDate"
+					"@id": "schema:startDate",
+					"@type": "schema:Date"
 				},
 				"storageRequirements": {
-					"@id": "schema:storageRequirements",
-					"@type": "@id"
+					"@id": "schema:storageRequirements"
 				},
 				"supportingData": {
 					"@id": "schema:supportingData"
@@ -10146,8 +10154,7 @@
 					"@id": "schema:targetProduct"
 				},
 				"url": {
-					"@id": "schema:url",
-					"@type": "@id"
+					"@id": "schema:url"
 				},
 				"version": {
 					"@id": "schema:version"
@@ -10156,53 +10163,88 @@
 					"@id": "schema:author",
 					"@container": "@list"
 				},
-				"softwareSuggestions": {
-					"@id": "codemeta:softwareSuggestions",
-					"@type": "@id"
+				"alternateName": {
+					"@id": "schema:alternateName"
 				},
-				"continuousIntegration": {
-					"@id": "codemeta:continuousIntegration",
+				"featureList": {
+					"@id": "schema:featureList"
+				},
+				"creditText": {
+					"@id": "schema:creditText"
+				},
+				"archivedAt": {
+					"@id": "schema:archivedAt",
 					"@type": "@id"
 				},
 				"buildInstructions": {
 					"@id": "codemeta:buildInstructions",
 					"@type": "@id"
 				},
-				"developmentStatus": {
-					"@id": "codemeta:developmentStatus",
+				"citeAsID": {
+					"@id": "codemeta:citeAsID"
+				},
+				"citeWith": {
+					"@id": "codemeta:citeWith"
+				},
+				"continuousIntegration": {
+					"@id": "codemeta:continuousIntegration",
 					"@type": "@id"
+				},
+				"documentation": {
+					"@id": "codemeta:documentation"
+				},
+				"developmentStatus": {
+					"@id": "codemeta:developmentStatus"
 				},
 				"embargoEndDate": {
 					"@id": "codemeta:embargoEndDate",
 					"@type": "schema:Date"
 				},
-				"funding": {
-					"@id": "codemeta:funding"
-				},
-				"readme": {
-					"@id": "codemeta:readme",
+				"hasSourceCode": {
+					"@id": "codemeta:hasSourceCode",
 					"@type": "@id"
 				},
 				"issueTracker": {
 					"@id": "codemeta:issueTracker",
 					"@type": "@id"
 				},
+				"isSourceCodeOf": {
+					"@id": "codemeta:isSourceCodeOf",
+					"@type": "@id"
+				},
+				"readme": {
+					"@id": "codemeta:readme",
+					"@type": "@id"
+				},
 				"referencePublication": {
 					"@id": "codemeta:referencePublication",
 					"@type": "@id"
 				},
-				"maintainer": {
-					"@id": "codemeta:maintainer"
-				},
-				"hasSourceCode": {
-					"@id": "codemeta:hasSourceCode",
-					"@type": "@id"
-				},
-				"isSourceCodeOf": {
-					"@id": "codemeta:isSourceCodeOf",
+				"relatedSoftware": {
+					"@id": "codemeta:relatedSoftware",
 					"@type": "@id"
 				}
-			}
+			},
+			"@graph": [
+				{
+					"@id": "https://w3id.org/codemeta/terms/",
+					"@type": "schema:CreativeWork",
+					"schema:dateCreated": "2017-01-06",
+					"schema:dateModified": "2026-06-23",
+					"schema:version": "4.0",
+					"schema:schemaVersion": "https://schema.org/docs/releases.html#v30.0",
+					"schema:name": "CodeMeta",
+					"schema:license": {
+						"@id": "https://spdx.org/licenses/Apache-2.0",
+						"@type": "@id"
+					},
+					"schema:identifier": {
+						"@id": "https://w3id.org/codemeta/terms/",
+						"@type": "@id"
+					},
+					"schema:description": "CodeMeta provides a shared, minimal metadata vocabulary for software, designed to support research, discovery, citation, and interoperability across platforms."
+				}
+			]
 		},
 		"documentUrl": "https://raw.githubusercontent.com/codemeta/codemeta/master/codemeta.jsonld"
 	},
@@ -10295,10 +10337,16 @@
 			"@context": {
 				"type": "@type",
 				"id": "@id",
-				"schema": "http://schema.org/",
-				"codemeta": "https://codemeta.github.io/terms/",
+				"schema": "https://schema.org/",
+				"codemeta": "https://w3id.org/codemeta/terms/",
 				"Organization": {
 					"@id": "schema:Organization"
+				},
+				"ContactPoint": {
+					"@id": "schema:ContactPoint"
+				},
+				"DefinedTerm": {
+					"@id": "schema:DefinedTerm"
 				},
 				"Person": {
 					"@id": "schema:Person"
@@ -10315,6 +10363,12 @@
 				"SoftwareApplication": {
 					"@id": "schema:SoftwareApplication"
 				},
+				"WebAPI": {
+					"@id": "schema:WebAPI"
+				},
+				"WebApplication": {
+					"@id": "schema:WebApplication"
+				},
 				"Text": {
 					"@id": "schema:Text"
 				},
@@ -10328,22 +10382,26 @@
 					"@id": "schema:affiliation"
 				},
 				"applicationCategory": {
-					"@id": "schema:applicationCategory",
-					"@type": "@id"
+					"@id": "schema:applicationCategory"
 				},
 				"applicationSubCategory": {
-					"@id": "schema:applicationSubCategory",
-					"@type": "@id"
+					"@id": "schema:applicationSubCategory"
 				},
 				"citation": {
 					"@id": "schema:citation"
 				},
 				"codeRepository": {
-					"@id": "schema:codeRepository",
-					"@type": "@id"
+					"@id": "schema:codeRepository"
+				},
+				"contactPoint": {
+					"@id": "schema:contactPoint"
+				},
+				"contactType": {
+					"@id": "schema:contactType"
 				},
 				"contributor": {
-					"@id": "schema:contributor"
+					"@id": "schema:contributor",
+					"@container": "@list"
 				},
 				"copyrightHolder": {
 					"@id": "schema:copyrightHolder"
@@ -10376,24 +10434,24 @@
 				"editor": {
 					"@id": "schema:editor"
 				},
-				"encoding": {
-					"@id": "schema:encoding"
+				"encodingFormat": {
+					"@id": "schema:encodingFormat"
 				},
 				"endDate": {
-					"@id": "schema:endDate"
+					"@id": "schema:endDate",
+					"@type": "schema:Date"
 				},
 				"familyName": {
 					"@id": "schema:familyName"
-				},
-				"fileFormat": {
-					"@id": "schema:fileFormat",
-					"@type": "@id"
 				},
 				"fileSize": {
 					"@id": "schema:fileSize"
 				},
 				"funder": {
 					"@id": "schema:funder"
+				},
+				"funding": {
+					"@id": "schema:funding"
 				},
 				"givenName": {
 					"@id": "schema:givenName"
@@ -10402,8 +10460,7 @@
 					"@id": "schema:hasPart"
 				},
 				"identifier": {
-					"@id": "schema:identifier",
-					"@type": "@id"
+					"@id": "schema:identifier"
 				},
 				"installUrl": {
 					"@id": "schema:installUrl",
@@ -10413,7 +10470,8 @@
 					"@id": "schema:isAccessibleForFree"
 				},
 				"isPartOf": {
-					"@id": "schema:isPartOf"
+					"@id": "schema:isPartOf",
+					"@type": "@id"
 				},
 				"keywords": {
 					"@id": "schema:keywords"
@@ -10422,9 +10480,11 @@
 					"@id": "schema:license",
 					"@type": "@id"
 				},
+				"maintainer": {
+					"@id": "schema:maintainer"
+				},
 				"memoryRequirements": {
-					"@id": "schema:memoryRequirements",
-					"@type": "@id"
+					"@id": "schema:memoryRequirements"
 				},
 				"name": {
 					"@id": "schema:name"
@@ -10434,9 +10494,6 @@
 				},
 				"permissions": {
 					"@id": "schema:permissions"
-				},
-				"position": {
-					"@id": "schema:position"
 				},
 				"processorRequirements": {
 					"@id": "schema:processorRequirements"
@@ -10484,8 +10541,7 @@
 					"@id": "schema:softwareHelp"
 				},
 				"softwareRequirements": {
-					"@id": "schema:softwareRequirements",
-					"@type": "@id"
+					"@id": "schema:softwareRequirements"
 				},
 				"softwareVersion": {
 					"@id": "schema:softwareVersion"
@@ -10494,11 +10550,11 @@
 					"@id": "schema:sponsor"
 				},
 				"startDate": {
-					"@id": "schema:startDate"
+					"@id": "schema:startDate",
+					"@type": "schema:Date"
 				},
 				"storageRequirements": {
-					"@id": "schema:storageRequirements",
-					"@type": "@id"
+					"@id": "schema:storageRequirements"
 				},
 				"supportingData": {
 					"@id": "schema:supportingData"
@@ -10507,8 +10563,7 @@
 					"@id": "schema:targetProduct"
 				},
 				"url": {
-					"@id": "schema:url",
-					"@type": "@id"
+					"@id": "schema:url"
 				},
 				"version": {
 					"@id": "schema:version"
@@ -10517,53 +10572,88 @@
 					"@id": "schema:author",
 					"@container": "@list"
 				},
-				"softwareSuggestions": {
-					"@id": "codemeta:softwareSuggestions",
-					"@type": "@id"
+				"alternateName": {
+					"@id": "schema:alternateName"
 				},
-				"continuousIntegration": {
-					"@id": "codemeta:continuousIntegration",
+				"featureList": {
+					"@id": "schema:featureList"
+				},
+				"creditText": {
+					"@id": "schema:creditText"
+				},
+				"archivedAt": {
+					"@id": "schema:archivedAt",
 					"@type": "@id"
 				},
 				"buildInstructions": {
 					"@id": "codemeta:buildInstructions",
 					"@type": "@id"
 				},
-				"developmentStatus": {
-					"@id": "codemeta:developmentStatus",
+				"citeAsID": {
+					"@id": "codemeta:citeAsID"
+				},
+				"citeWith": {
+					"@id": "codemeta:citeWith"
+				},
+				"continuousIntegration": {
+					"@id": "codemeta:continuousIntegration",
 					"@type": "@id"
+				},
+				"documentation": {
+					"@id": "codemeta:documentation"
+				},
+				"developmentStatus": {
+					"@id": "codemeta:developmentStatus"
 				},
 				"embargoEndDate": {
 					"@id": "codemeta:embargoEndDate",
 					"@type": "schema:Date"
 				},
-				"funding": {
-					"@id": "codemeta:funding"
-				},
-				"readme": {
-					"@id": "codemeta:readme",
+				"hasSourceCode": {
+					"@id": "codemeta:hasSourceCode",
 					"@type": "@id"
 				},
 				"issueTracker": {
 					"@id": "codemeta:issueTracker",
 					"@type": "@id"
 				},
+				"isSourceCodeOf": {
+					"@id": "codemeta:isSourceCodeOf",
+					"@type": "@id"
+				},
+				"readme": {
+					"@id": "codemeta:readme",
+					"@type": "@id"
+				},
 				"referencePublication": {
 					"@id": "codemeta:referencePublication",
 					"@type": "@id"
 				},
-				"maintainer": {
-					"@id": "codemeta:maintainer"
-				},
-				"hasSourceCode": {
-					"@id": "codemeta:hasSourceCode",
-					"@type": "@id"
-				},
-				"isSourceCodeOf": {
-					"@id": "codemeta:isSourceCodeOf",
+				"relatedSoftware": {
+					"@id": "codemeta:relatedSoftware",
 					"@type": "@id"
 				}
-			}
+			},
+			"@graph": [
+				{
+					"@id": "https://w3id.org/codemeta/terms/",
+					"@type": "schema:CreativeWork",
+					"schema:dateCreated": "2017-01-06",
+					"schema:dateModified": "2026-06-23",
+					"schema:version": "4.0",
+					"schema:schemaVersion": "https://schema.org/docs/releases.html#v30.0",
+					"schema:name": "CodeMeta",
+					"schema:license": {
+						"@id": "https://spdx.org/licenses/Apache-2.0",
+						"@type": "@id"
+					},
+					"schema:identifier": {
+						"@id": "https://w3id.org/codemeta/terms/",
+						"@type": "@id"
+					},
+					"schema:description": "CodeMeta provides a shared, minimal metadata vocabulary for software, designed to support research, discovery, citation, and interoperability across platforms."
+				}
+			]
 		},
 		"documentUrl": "https://raw.githubusercontent.com/mbjones/codemeta/master/codemeta.jsonld"
 	},
@@ -19612,6 +19702,331 @@
 			}
 		},
 		"documentUrl": "https://raw.githubusercontent.com/codemeta/codemeta/3.1/codemeta.jsonld"
+	},
+	"w3id.org/codemeta/4.0": {
+		"document": {
+			"@context": {
+				"type": "@type",
+				"id": "@id",
+				"schema": "https://schema.org/",
+				"codemeta": "https://w3id.org/codemeta/terms/",
+				"Organization": {
+					"@id": "schema:Organization"
+				},
+				"ContactPoint": {
+					"@id": "schema:ContactPoint"
+				},
+				"DefinedTerm": {
+					"@id": "schema:DefinedTerm"
+				},
+				"Person": {
+					"@id": "schema:Person"
+				},
+				"Review": {
+					"@id": "schema:Review"
+				},
+				"Role": {
+					"@id": "schema:Role"
+				},
+				"SoftwareSourceCode": {
+					"@id": "schema:SoftwareSourceCode"
+				},
+				"SoftwareApplication": {
+					"@id": "schema:SoftwareApplication"
+				},
+				"WebAPI": {
+					"@id": "schema:WebAPI"
+				},
+				"WebApplication": {
+					"@id": "schema:WebApplication"
+				},
+				"Text": {
+					"@id": "schema:Text"
+				},
+				"URL": {
+					"@id": "schema:URL"
+				},
+				"address": {
+					"@id": "schema:address"
+				},
+				"affiliation": {
+					"@id": "schema:affiliation"
+				},
+				"applicationCategory": {
+					"@id": "schema:applicationCategory"
+				},
+				"applicationSubCategory": {
+					"@id": "schema:applicationSubCategory"
+				},
+				"citation": {
+					"@id": "schema:citation"
+				},
+				"codeRepository": {
+					"@id": "schema:codeRepository"
+				},
+				"contactPoint": {
+					"@id": "schema:contactPoint"
+				},
+				"contactType": {
+					"@id": "schema:contactType"
+				},
+				"contributor": {
+					"@id": "schema:contributor",
+					"@container": "@list"
+				},
+				"copyrightHolder": {
+					"@id": "schema:copyrightHolder"
+				},
+				"copyrightYear": {
+					"@id": "schema:copyrightYear"
+				},
+				"dateCreated": {
+					"@id": "schema:dateCreated",
+					"@type": "schema:Date"
+				},
+				"dateModified": {
+					"@id": "schema:dateModified",
+					"@type": "schema:Date"
+				},
+				"datePublished": {
+					"@id": "schema:datePublished",
+					"@type": "schema:Date"
+				},
+				"description": {
+					"@id": "schema:description"
+				},
+				"downloadUrl": {
+					"@id": "schema:downloadUrl",
+					"@type": "@id"
+				},
+				"email": {
+					"@id": "schema:email"
+				},
+				"editor": {
+					"@id": "schema:editor"
+				},
+				"encodingFormat": {
+					"@id": "schema:encodingFormat"
+				},
+				"endDate": {
+					"@id": "schema:endDate",
+					"@type": "schema:Date"
+				},
+				"familyName": {
+					"@id": "schema:familyName"
+				},
+				"fileSize": {
+					"@id": "schema:fileSize"
+				},
+				"funder": {
+					"@id": "schema:funder"
+				},
+				"funding": {
+					"@id": "schema:funding"
+				},
+				"givenName": {
+					"@id": "schema:givenName"
+				},
+				"hasPart": {
+					"@id": "schema:hasPart"
+				},
+				"identifier": {
+					"@id": "schema:identifier"
+				},
+				"installUrl": {
+					"@id": "schema:installUrl",
+					"@type": "@id"
+				},
+				"isAccessibleForFree": {
+					"@id": "schema:isAccessibleForFree"
+				},
+				"isPartOf": {
+					"@id": "schema:isPartOf",
+					"@type": "@id"
+				},
+				"keywords": {
+					"@id": "schema:keywords"
+				},
+				"license": {
+					"@id": "schema:license",
+					"@type": "@id"
+				},
+				"maintainer": {
+					"@id": "schema:maintainer"
+				},
+				"memoryRequirements": {
+					"@id": "schema:memoryRequirements"
+				},
+				"name": {
+					"@id": "schema:name"
+				},
+				"operatingSystem": {
+					"@id": "schema:operatingSystem"
+				},
+				"permissions": {
+					"@id": "schema:permissions"
+				},
+				"processorRequirements": {
+					"@id": "schema:processorRequirements"
+				},
+				"producer": {
+					"@id": "schema:producer"
+				},
+				"programmingLanguage": {
+					"@id": "schema:programmingLanguage"
+				},
+				"provider": {
+					"@id": "schema:provider"
+				},
+				"publisher": {
+					"@id": "schema:publisher"
+				},
+				"relatedLink": {
+					"@id": "schema:relatedLink",
+					"@type": "@id"
+				},
+				"review": {
+					"@id": "schema:review",
+					"@type": "@id"
+				},
+				"reviewAspect": {
+					"@id": "schema:reviewAspect"
+				},
+				"reviewBody": {
+					"@id": "schema:reviewBody"
+				},
+				"releaseNotes": {
+					"@id": "schema:releaseNotes"
+				},
+				"roleName": {
+					"@id": "schema:roleName"
+				},
+				"runtimePlatform": {
+					"@id": "schema:runtimePlatform"
+				},
+				"sameAs": {
+					"@id": "schema:sameAs",
+					"@type": "@id"
+				},
+				"softwareHelp": {
+					"@id": "schema:softwareHelp"
+				},
+				"softwareRequirements": {
+					"@id": "schema:softwareRequirements"
+				},
+				"softwareVersion": {
+					"@id": "schema:softwareVersion"
+				},
+				"sponsor": {
+					"@id": "schema:sponsor"
+				},
+				"startDate": {
+					"@id": "schema:startDate",
+					"@type": "schema:Date"
+				},
+				"storageRequirements": {
+					"@id": "schema:storageRequirements"
+				},
+				"supportingData": {
+					"@id": "schema:supportingData"
+				},
+				"targetProduct": {
+					"@id": "schema:targetProduct"
+				},
+				"url": {
+					"@id": "schema:url"
+				},
+				"version": {
+					"@id": "schema:version"
+				},
+				"author": {
+					"@id": "schema:author",
+					"@container": "@list"
+				},
+				"alternateName": {
+					"@id": "schema:alternateName"
+				},
+				"featureList": {
+					"@id": "schema:featureList"
+				},
+				"creditText": {
+					"@id": "schema:creditText"
+				},
+				"archivedAt": {
+					"@id": "schema:archivedAt",
+					"@type": "@id"
+				},
+				"buildInstructions": {
+					"@id": "codemeta:buildInstructions",
+					"@type": "@id"
+				},
+				"citeAsID": {
+					"@id": "codemeta:citeAsID"
+				},
+				"citeWith": {
+					"@id": "codemeta:citeWith"
+				},
+				"continuousIntegration": {
+					"@id": "codemeta:continuousIntegration",
+					"@type": "@id"
+				},
+				"documentation": {
+					"@id": "codemeta:documentation"
+				},
+				"developmentStatus": {
+					"@id": "codemeta:developmentStatus"
+				},
+				"embargoEndDate": {
+					"@id": "codemeta:embargoEndDate",
+					"@type": "schema:Date"
+				},
+				"hasSourceCode": {
+					"@id": "codemeta:hasSourceCode",
+					"@type": "@id"
+				},
+				"issueTracker": {
+					"@id": "codemeta:issueTracker",
+					"@type": "@id"
+				},
+				"isSourceCodeOf": {
+					"@id": "codemeta:isSourceCodeOf",
+					"@type": "@id"
+				},
+				"readme": {
+					"@id": "codemeta:readme",
+					"@type": "@id"
+				},
+				"referencePublication": {
+					"@id": "codemeta:referencePublication",
+					"@type": "@id"
+				},
+				"relatedSoftware": {
+					"@id": "codemeta:relatedSoftware",
+					"@type": "@id"
+				}
+			},
+			"@graph": [
+				{
+					"@id": "https://w3id.org/codemeta/terms/",
+					"@type": "schema:CreativeWork",
+					"schema:dateCreated": "2017-01-06",
+					"schema:dateModified": "2026-06-23",
+					"schema:version": "4.0",
+					"schema:schemaVersion": "https://schema.org/docs/releases.html#v30.0",
+					"schema:name": "CodeMeta",
+					"schema:license": {
+						"@id": "https://spdx.org/licenses/Apache-2.0",
+						"@type": "@id"
+					},
+					"schema:identifier": {
+						"@id": "https://w3id.org/codemeta/terms/",
+						"@type": "@id"
+					},
+					"schema:description": "CodeMeta provides a shared, minimal metadata vocabulary for software, designed to support research, discovery, citation, and interoperability across platforms."
+				}
+			]
+		},
+		"documentUrl": "https://raw.githubusercontent.com/codemeta/codemeta/4.0/codemeta.jsonld"
 	},
 	"w3id.org/software-iodata": {
 		"contextUrl": null,

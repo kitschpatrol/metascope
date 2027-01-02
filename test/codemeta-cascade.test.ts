@@ -1,10 +1,20 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { MetadataContext } from '../src/lib/metadata-types'
 import type { CodemetaPersonOrOrgLd } from '../src/lib/utilities/codemeta-helpers'
 import { sourceNames } from '../src/lib/metadata'
+import { parse as parsePomXml } from '../src/lib/parsers/java-pom-xml-parser'
+import { parse as parsePubliccodeYaml } from '../src/lib/parsers/publiccode-yaml-parser'
+import { parse as parsePyprojectToml } from '../src/lib/parsers/python-pyproject-toml-parser'
+import { parse as parseCargoToml } from '../src/lib/parsers/rust-cargo-toml-parser'
 import { parse as parseArduinoLibraryProperties } from '../src/lib/sources/arduino-library-properties'
 import { parse as parseCodemetaJson } from '../src/lib/sources/codemeta-json'
+import { parse as parsePkgInfo } from '../src/lib/sources/python-pkg-info'
+import { parse as parseSetupCfg } from '../src/lib/sources/python-setup-cfg'
+import { parse as parseSetupPy } from '../src/lib/sources/python-setup-py'
+import { parse as parseGemspec } from '../src/lib/sources/ruby-gemspec'
 import { codemeta } from '../src/lib/templates/codemeta'
+import { codemetaJson } from '../src/lib/templates/codemeta-json'
 import { metadata } from '../src/lib/templates/metadata'
 import { resolvePersonsOrOrgs } from '../src/lib/utilities/codemeta-helpers'
 
@@ -30,6 +40,19 @@ function packageJsonRecord(
 		},
 		source: 'package.json',
 	}
+}
+
+function cargoTomlRecord(content: string): MetadataContext['rustCargoToml'] {
+	return { data: parseCargoToml(`[package]\nname = "tides"\n${content}`)!, source: 'Cargo.toml' }
+}
+
+function pyprojectTomlRecord(content: string): MetadataContext['pythonPyprojectToml'] {
+	return { data: parsePyprojectToml(content), source: 'pyproject.toml' }
+}
+
+function publiccodeRecord(description: string): MetadataContext['publiccodeYaml'] {
+	const content = `publiccodeYmlVersion: "0.4"\nname: Tides\ndescription:\n  en:\n${description}`
+	return { data: parsePubliccodeYaml(content)!, source: 'publiccode.yml' }
 }
 
 function gitConfigRecord(remoteUrl: string): MetadataContext['gitConfig'] {
@@ -444,8 +467,8 @@ describe('dependency authors in the CodeMeta cascade', () => {
 			nodePackageJson: packageJsonRecord({ devDependencies: { vitest: '^4.0.0' } }),
 		}
 
-		expect(codemeta(context, {}).softwareSuggestions).toEqual([
-			expect.objectContaining({ author: [{ '@type': 'Person', name: 'Ada' }], name: 'vitest' }),
+		expect(codemetaJson(context, {}).softwareSuggestions).toEqual([
+			expect.objectContaining({ author: [{ name: 'Ada', type: 'Person' }], name: 'vitest' }),
 		])
 	})
 
@@ -461,6 +484,433 @@ describe('dependency authors in the CodeMeta cascade', () => {
 		)
 
 		expect(regenerated.softwareRequirements).toEqual(generated.softwareRequirements)
+	})
+})
+
+describe('CodeMeta 4.0 terms in the CodeMeta cascade', () => {
+	const allFields = JSON.parse(
+		readFileSync('test/fixtures/codemeta-json/v4-all-fields/codemeta.json', 'utf8'),
+	) as Record<string, unknown>
+
+	it('should write the 4.0 terms of a codemeta.json back', () => {
+		const result = codemeta({ ...emptyContext, codemetaJson: codemetaJsonRecord(allFields) }, {})
+
+		expect(result).toMatchObject({
+			alternateName: allFields.alternateName,
+			archivedAt: allFields.archivedAt,
+			citeAsID: allFields.citeAsID,
+			citeWith: [
+				'https://doi.org/10.5555/tides.2019',
+				{
+					'@id': 'https://doi.org/10.5555/tides.2024',
+					'@type': 'schema:ScholarlyArticle',
+					author: [{ '@id': 'https://orcid.org/0000-0002-1825-0097' }],
+					name: 'Predicting tides, quickly',
+				},
+			],
+			contactPoint: [
+				{ '@type': 'ContactPoint', contactType: 'support', email: 'help@example.org' },
+			],
+			creditText: allFields.creditText,
+			developmentStatus: [
+				'https://www.repostatus.org/#active',
+				'https://w3id.org/research-technology-readiness-levels#Level9Proven',
+			],
+			documentation: [
+				'https://docs.example.org/tide-tables',
+				{
+					'@type': 'WebAPI',
+					documentation: 'https://api.example.org/tides/reference',
+					name: 'Tide prediction service',
+					url: 'https://api.example.org/tides',
+				},
+			],
+			encodingFormat: allFields.encodingFormat,
+			featureList: allFields.featureList,
+			funding: [
+				{
+					'@type': 'schema:Grant',
+					funder: { '@id': 'https://example.org/foundation' },
+					identifier: 'TIDE-2019-01',
+					name: 'Open Tide Data',
+				},
+			],
+			relatedSoftware: [
+				'https://example.org/software/tide-plots',
+				{
+					'@id': 'https://example.org/software/moon-phases',
+					'@type': 'SoftwareSourceCode',
+					name: 'Moon Phases',
+				},
+				{ '@type': 'WebApplication', name: 'Tide Map', url: 'https://map.example.org' },
+			],
+			softwareRequirements: [
+				{ '@type': 'SoftwareApplication', name: 'NumPy' },
+				{ '@type': 'WebAPI', name: 'Ephemeris service' },
+			],
+		})
+	})
+
+	it('should produce the same output when it is read back', () => {
+		const generated = codemeta({ ...emptyContext, codemetaJson: codemetaJsonRecord(allFields) }, {})
+		const regenerated = codemeta(
+			{ ...emptyContext, codemetaJson: codemetaJsonRecord(generated) },
+			{},
+		)
+
+		expect(regenerated).toEqual(generated)
+	})
+
+	it('should keep a single funding text as text, which older tools need', () => {
+		const context = {
+			...emptyContext,
+			codemetaJson: codemetaJsonRecord({ funding: ['NSF grant #12345'] }),
+		}
+
+		expect(codemeta(context, {}).funding).toBe('NSF grant #12345')
+	})
+
+	it('should only add a prefix to types that need one', () => {
+		const type = ['Grant', 'DefinedTerm', 'https://example.org/types#Grant']
+		const context = {
+			...emptyContext,
+			codemetaJson: codemetaJsonRecord({ funding: { '@type': type, name: 'Open Tide Data' } }),
+		}
+
+		expect(codemeta(context, {}).funding).toEqual([
+			{
+				'@type': ['schema:Grant', 'DefinedTerm', 'https://example.org/types#Grant'],
+				name: 'Open Tide Data',
+			},
+		])
+	})
+
+	it('should keep the contact point of a person that a manifest also lists', () => {
+		const contactPoint = [{ '@type': 'ContactPoint', url: 'https://example.org/contact' }]
+		const context = {
+			...emptyContext,
+			codemetaJson: codemetaJsonRecord({ author: { contactPoint, name: 'Ada' } }),
+			nodePackageJson: packageJsonRecord({ author: { email: 'ada@example.org', name: 'Ada' } }),
+		}
+
+		expect(codemeta(context, {}).author).toEqual([
+			{ '@type': 'Person', contactPoint, email: 'ada@example.org', name: 'Ada' },
+		])
+	})
+
+	it('should not guess whether an unknown reference is to a person or an organization', () => {
+		const context = {
+			...emptyContext,
+			codemetaJson: codemetaJsonRecord({
+				copyrightHolder: 'https://example.org/institute',
+				maintainer: { '@type': 'Organization', id: 'https://example.org/team' },
+			}),
+		}
+
+		expect(codemeta(context, {})).toMatchObject({
+			copyrightHolder: [{ '@id': 'https://example.org/institute' }],
+			maintainer: [{ '@id': 'https://example.org/team', '@type': 'Organization' }],
+		})
+		expect(codemeta(context, {}).copyrightHolder![0]).not.toHaveProperty('@type')
+	})
+
+	it('should describe related software that only has a name, since text would be read as a link', () => {
+		const context = {
+			...emptyContext,
+			codemetaJson: codemetaJsonRecord({
+				relatedSoftware: ['Tide Map', { id: 'https://example.org/tides' }],
+			}),
+		}
+
+		expect(codemeta(context, {}).relatedSoftware).toEqual([
+			{ '@type': 'SoftwareApplication', name: 'Tide Map' },
+			{ '@id': 'https://example.org/tides' },
+		])
+	})
+
+	it('should prefer the features in publiccode.yml', () => {
+		const codemetaJsonFeatures = codemetaJsonRecord({ featureList: ['Fast'] })
+		const publiccodeYaml = publiccodeRecord('    features:\n      - Reliable\n')
+		const withoutFeatures = publiccodeRecord('    shortDescription: Predicts tides.\n')
+
+		expect(
+			codemeta({ ...emptyContext, codemetaJson: codemetaJsonFeatures, publiccodeYaml }, {})
+				.featureList,
+		).toEqual(['Reliable'])
+		expect(
+			codemeta(
+				{
+					...emptyContext,
+					codemetaJson: codemetaJsonFeatures,
+					publiccodeYaml: withoutFeatures,
+				},
+				{},
+			).featureList,
+		).toEqual(['Fast'])
+	})
+})
+
+describe('documentation in the CodeMeta cascade', async () => {
+	const url = 'https://docs.example.org'
+
+	it.each([
+		['Cargo.toml', { rustCargoToml: cargoTomlRecord(`documentation = "${url}"`) }],
+		[
+			'pyproject.toml',
+			{
+				pythonPyprojectToml: pyprojectTomlRecord(
+					`[project]\nname = "tides"\nurls.Documentation = "${url}"`,
+				),
+			},
+		],
+		[
+			'pyproject.toml with Poetry',
+			{
+				pythonPyprojectToml: pyprojectTomlRecord(
+					`[tool.poetry]\nname = "tides"\ndocumentation = "${url}"`,
+				),
+			},
+		],
+		[
+			'setup.py',
+			{
+				pythonSetupPy: {
+					data: await parseSetupPy(`setup(project_urls={"Documentation": "${url}"})`),
+					source: 'setup.py',
+				},
+			},
+		],
+		[
+			'setup.cfg',
+			{
+				pythonSetupCfg: {
+					data: parseSetupCfg(`[metadata]\nproject_urls =\n    Documentation = ${url}\n`),
+					source: 'setup.cfg',
+				},
+			},
+		],
+		[
+			'PKG-INFO',
+			{
+				pythonPkgInfo: {
+					data: parsePkgInfo(`Name: tides\nProject-URL: Documentation, ${url}\n`),
+					source: 'PKG-INFO',
+				},
+			},
+		],
+		[
+			'a gemspec',
+			{
+				rubyGemspec: {
+					data: await parseGemspec(`s.metadata = { "documentation_uri" => "${url}" }`),
+					source: 'tides.gemspec',
+				},
+			},
+		],
+		['publiccode.yml', { publiccodeYaml: publiccodeRecord(`    documentation: ${url}\n`) }],
+		[
+			'publiccode.yml, as a block of text',
+			{ publiccodeYaml: publiccodeRecord(`    documentation: >\n      ${url}\n`) },
+		],
+	])('should use the documentation link in %s', (_, records: Partial<MetadataContext>) => {
+		const result = codemeta({ ...emptyContext, ...records }, {})
+
+		expect(result.documentation).toBe(url)
+		expect(result.softwareHelp).toBeUndefined()
+	})
+
+	it.each([
+		'[project]\nname = "tides"\nurls.Documentation = ""',
+		'[tool.poetry]\nname = "tides"\ndocumentation = " "',
+	])('should ignore an empty link: %j', (content) => {
+		const context = {
+			...emptyContext,
+			pythonPyprojectToml: pyprojectTomlRecord(content),
+			rustCargoToml: cargoTomlRecord(`documentation = "${url}"`),
+		}
+
+		expect(codemeta(context, {}).documentation).toBe(url)
+	})
+
+	it('should replace a single link in codemeta.json when the manifest has a new one', () => {
+		const generated = codemeta(
+			{
+				...emptyContext,
+				rustCargoToml: cargoTomlRecord('documentation = "https://old.example.org"'),
+			},
+			{},
+		)
+		const context = {
+			...emptyContext,
+			codemetaJson: codemetaJsonRecord(generated),
+			rustCargoToml: cargoTomlRecord(`documentation = "${url}"`),
+		}
+
+		expect(codemeta(context, {}).documentation).toBe(url)
+	})
+
+	it.each([
+		['several links', ['https://example.org/guide', 'https://example.org/api']],
+		['a described page', [{ '@type': 'WebAPI', name: 'API', url: 'https://example.org/api' }]],
+	])('should add a manifest link to %s in codemeta.json', (_, documentation) => {
+		const context = {
+			...emptyContext,
+			codemetaJson: codemetaJsonRecord({ documentation }),
+			rustCargoToml: cargoTomlRecord(`documentation = "${url}"`),
+		}
+
+		expect(codemeta(context, {}).documentation).toEqual([url, ...documentation])
+	})
+
+	it.each([url, { '@id': url }, { '@type': 'WebPage', name: 'Manual', url }])(
+		'should not repeat a manifest link that codemeta.json has as %j',
+		(entry) => {
+			const codemetaJsonOnly = {
+				...emptyContext,
+				codemetaJson: codemetaJsonRecord({ documentation: [entry] }),
+			}
+			const context = {
+				...codemetaJsonOnly,
+				rustCargoToml: cargoTomlRecord(`documentation = "${url}"`),
+			}
+
+			expect(codemeta(context, {}).documentation).toEqual(
+				codemeta(codemetaJsonOnly, {}).documentation,
+			)
+		},
+	)
+
+	it('should not repeat text that a manifest has instead of a link', () => {
+		const pages = ['https://example.org/guide', 'https://example.org/api']
+		const context = {
+			...emptyContext,
+			codemetaJson: codemetaJsonRecord({ documentation: pages }),
+			rustCargoToml: cargoTomlRecord('documentation = "See the wiki"'),
+		}
+		const generated = codemeta(context, {})
+		const regenerated = codemeta({ ...context, codemetaJson: codemetaJsonRecord(generated) }, {})
+
+		expect(generated.documentation).toEqual(['See the wiki', ...pages])
+		expect(regenerated.documentation).toEqual(generated.documentation)
+	})
+
+	it.each([
+		[
+			'differs from the documentation link in Cargo.toml',
+			'https://forum.example.org',
+			{ rustCargoToml: cargoTomlRecord(`documentation = "${url}"`) },
+		],
+		[
+			'is also the documentation link in pyproject.toml',
+			url,
+			{
+				pythonPyprojectToml: pyprojectTomlRecord(
+					`[project]\nname = "tides"\nurls.Documentation = "${url}"`,
+				),
+			},
+		],
+	])('should keep a help link that %s', (_, softwareHelp, records: Partial<MetadataContext>) => {
+		const context = {
+			...emptyContext,
+			...records,
+			codemetaJson: codemetaJsonRecord({ softwareHelp }),
+		}
+
+		expect(codemeta(context, {})).toMatchObject({ documentation: url, softwareHelp })
+	})
+
+	it('should move the link that was written to softwareHelp before 4.0', () => {
+		const context = {
+			...emptyContext,
+			codemetaJson: codemetaJsonRecord({ softwareHelp: url }),
+			rustCargoToml: cargoTomlRecord(`documentation = "${url}"`),
+		}
+
+		const result = codemeta(context, {})
+		expect(result.documentation).toBe(url)
+		expect(result.softwareHelp).toBeUndefined()
+	})
+})
+
+describe('development dependencies in the CodeMeta cascade', async () => {
+	const formerSuggestions = codemetaJsonRecord({
+		relatedSoftware: 'https://example.org/tides',
+		softwareSuggestions: [
+			{ '@type': 'SoftwareApplication', author: 'Ada', name: 'tester', version: '>= 3.0.0' },
+		],
+	})
+	const tester = { name: 'tester', version: '>= 3.0.0' }
+
+	it('should move suggestions to relatedSoftware if no manifest has development dependencies', () => {
+		const context = {
+			...emptyContext,
+			codemetaJson: formerSuggestions,
+			nodePackageJson: packageJsonRecord({ dependencies: { react: '^19.0.0' } }),
+		}
+
+		const result = codemeta(context, {})
+		expect(result).not.toHaveProperty('softwareSuggestions')
+		expect(result.relatedSoftware).toEqual([
+			'https://example.org/tides',
+			{
+				'@type': 'SoftwareApplication',
+				author: [{ '@type': 'Person', name: 'Ada' }],
+				...tester,
+			},
+		])
+	})
+
+	it.each<[string, Partial<MetadataContext>]>([
+		['package.json', { nodePackageJson: packageJsonRecord({ devDependencies: { vitest: '^4' } }) }],
+		['Cargo.toml', { rustCargoToml: cargoTomlRecord('[dev-dependencies]\nvitest = "4"') }],
+		[
+			'pom.xml',
+			{
+				javaPomXml: {
+					data: parsePomXml(
+						'<project><dependencies><dependency><groupId>org.example</groupId><artifactId>vitest</artifactId><scope>test</scope></dependency></dependencies></project>',
+					)!,
+					source: 'pom.xml',
+				},
+			},
+		],
+		[
+			'a gemspec',
+			{
+				rubyGemspec: {
+					data: await parseGemspec(
+						'Gem::Specification.new do |s|\n  s.add_development_dependency "vitest"\nend',
+					),
+					source: 'tides.gemspec',
+				},
+			},
+		],
+	])('should not move suggestions that %s has replaced', (_, records) => {
+		const context = { ...emptyContext, codemetaJson: formerSuggestions, ...records }
+
+		expect(codemeta(context, {}).relatedSoftware).toBe('https://example.org/tides')
+		expect(codemetaJson(context, {}).softwareSuggestions).toEqual([
+			expect.objectContaining({ name: 'vitest' }),
+		])
+	})
+
+	it('should keep suggestions and related software apart in codemetaJson', () => {
+		const result = codemetaJson({ ...emptyContext, codemetaJson: formerSuggestions }, {})
+
+		expect(result.relatedSoftware).toEqual([{ url: 'https://example.org/tides' }])
+		expect(result.softwareSuggestions).toEqual([
+			{ author: [{ name: 'Ada', type: 'Person' }], type: 'SoftwareApplication', ...tester },
+		])
+	})
+
+	it('should leave out empty lists', () => {
+		const context = {
+			...emptyContext,
+			codemetaJson: codemetaJsonRecord({ relatedSoftware: [], softwareSuggestions: [] }),
+		}
+
+		expect(Object.keys(codemeta(context, {}))).toEqual(['@context', '@type'])
+		expect(codemetaJson(context, {})).toEqual({})
 	})
 })
 

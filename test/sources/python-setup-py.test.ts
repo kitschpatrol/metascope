@@ -124,6 +124,26 @@ describe('parse', () => {
 		expect(result.license).toBe('BSD-3-Clause')
 	})
 
+	it('should skip f-strings with placeholders, except in lists of requirements', async () => {
+		const result = await parse(
+			[
+				'setup(',
+				'  name=f"tides",',
+				'  description="Tide tables for " f"{REGION}",',
+				'  url=f"https://github.com/{OWNER}/tides",',
+				'  project_urls={"Documentation": f"https://{NAME}.readthedocs.io"},',
+				'  install_requires=[f"numpy>={NUMPY_VERSION}"],',
+				')',
+			].join('\n'),
+		)
+
+		expect(result.name).toBe('tides')
+		expect(result.description).toBeUndefined()
+		expect(result.url).toBeUndefined()
+		expect(result.project_urls).toEqual({})
+		expect(result.install_requires).toEqual(['numpy>='])
+	})
+
 	it('should parse a real-world setup.py (colorlog)', async () => {
 		const content = readFileSync(
 			resolve(fixturesDirectory, 'borntyping-python-colorlog/setup.py'),

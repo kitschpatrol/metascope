@@ -79,7 +79,16 @@ function extractString(node: Node): string | undefined {
 	}
 }
 
-/** Extract a list of strings from an array/list literal node. */
+/** Extract a string literal value, unless it's an f-string with placeholders. */
+function extractStaticString(node: Node): string | undefined {
+	return node.descendantsOfType('interpolation').length > 0 ? undefined : extractString(node)
+}
+
+/**
+ * Extract a list of strings from an array/list literal node. This includes
+ * f-strings, since a requirement like `f"numpy>={VERSION}"` still names the
+ * package.
+ */
 function extractStringList(node: Node): string[] {
 	if (node.type === 'list' || node.type === 'tuple') {
 		return children(node)
@@ -111,7 +120,7 @@ function extractStringDict(node: Node): Record<string, string> {
 		}
 
 		const k = extractString(key)
-		const v = extractString(value)
+		const v = extractStaticString(value)
 		if (k !== undefined && k !== '' && v !== undefined && v !== '') {
 			result[k] = v
 		}
@@ -211,7 +220,7 @@ export async function parseSetupPy(source: string): Promise<Record<string, unkno
 
 		// String attributes
 		if (STRING_ATTRS.has(argumentName)) {
-			const value = extractString(valueNode)
+			const value = extractStaticString(valueNode)
 			if (value !== undefined) {
 				Object.assign(data, { [argumentName]: value })
 			}

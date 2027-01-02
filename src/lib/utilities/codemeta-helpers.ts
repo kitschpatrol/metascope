@@ -1,14 +1,15 @@
 /**
  * Helpers for building codemeta JSON-LD objects.
  *
- * Provides type-safe constructors for Person/Organization and
- * SoftwareApplication dependency nodes, plus deduplication and license URL
+ * Provides type-safe constructors for Person/Organization, SoftwareApplication
+ * dependency, and other nodes, plus deduplication and license URL
  * normalization.
  */
 
 import is from '@sindresorhus/is'
+import type { CodeMetaJsonNode } from '../sources/codemeta-json'
 import { spdxIdToUrl, toCanonicalSpdxId } from './license-identification'
-import { stripUndefined } from './template-helpers'
+import { nonEmpty, stripUndefined } from './template-helpers'
 
 const PERSON_EMAIL_PREFIX_REGEX = /^mailto:/iv
 const PERSON_NAME_WHITESPACE_REGEX = /\s+/gv
@@ -24,12 +25,14 @@ export type CodemetaOrganizationLd = {
 }
 
 /**
- * A Person or Organization node in codemeta JSON-LD.
+ * A Person or Organization node in codemeta JSON-LD. A reference to one that's
+ * described elsewhere may have nothing but an `@id`.
  */
 export type CodemetaPersonOrOrgLd = {
 	'@id'?: string
-	'@type': 'Organization' | 'Person'
+	'@type'?: 'Organization' | 'Person'
 	affiliation?: CodemetaOrganizationLd
+	contactPoint?: Array<Record<string, unknown>>
 	email?: string
 	familyName?: string
 	givenName?: string
@@ -41,7 +44,7 @@ export type CodemetaPersonOrOrgLd = {
  * A software dependency node in codemeta JSON-LD.
  */
 export type CodemetaDependencyLd = {
-	'@type': 'SoftwareApplication' | 'SoftwareSourceCode'
+	'@type': 'SoftwareApplication' | 'SoftwareSourceCode' | 'WebAPI' | 'WebApplication'
 	author?: CodemetaPersonOrOrgLd[]
 	codeRepository?: string
 	identifier?: string
@@ -51,18 +54,85 @@ export type CodemetaDependencyLd = {
 	version?: string
 }
 
+// ─── Node Construction ──────────────────────────────────────────────
+
+/** The types that the CodeMeta 4.0 context defines. */
+const contextTypes = new Set([
+	'ContactPoint',
+	'DefinedTerm',
+	'Organization',
+	'Person',
+	'Review',
+	'Role',
+	'SoftwareApplication',
+	'SoftwareSourceCode',
+	'WebAPI',
+	'WebApplication',
+])
+
+/**
+ * Convert a node parsed from codemeta.json back to JSON-LD, including the nodes
+ * nested in it. Property names are kept as written, so a JSON-LD processor
+ * drops one that CodeMeta 4.0 doesn't define, unless the file gave it a
+ * prefix.
+ */
+export function toNodeLd(node: Record<string, unknown>): Record<string, unknown> {
+	const { id, type, ...properties } = node
+	return stripUndefined({
+		'@id': id,
+		'@type': Array.isArray(type) ? type.map((item) => toTypeLd(item)) : toTypeLd(type),
+		...Object.fromEntries(
+			Object.entries(properties).map(([key, value]) => [key, toValueLd(value)]),
+		),
+	})
+}
+
+function toValueLd(value: unknown): unknown {
+	if (Array.isArray(value)) {
+		return value.map((item) => toValueLd(item))
+	}
+
+	return is.plainObject(value) ? toNodeLd(value) : value
+}
+
+/**
+ * Prefix schema.org types that the context leaves out, like `Grant`. JSON-LD
+ * processors discard a type that they can't resolve.
+ */
+function toTypeLd(type: unknown): unknown {
+	return is.string(type) && !contextTypes.has(type) && !type.includes(':') ? `schema:${type}` : type
+}
+
+/**
+ * Convert the values of a property that accepts nodes as well as plain strings
+ * back to JSON-LD. A node with nothing but a URL or a name goes back to the
+ * string it was read from. A single string isn't wrapped in an array, since
+ * tools that predate CodeMeta 4.0 only accept text for `funding`.
+ */
+export function toNodesOrStringsLd(
+	nodes: CodeMetaJsonNode[] = [],
+): Array<Record<string, unknown> | string> | string | undefined {
+	const values = nodes.map((node) => {
+		const definedValues = Object.values(node).filter((value) => value !== undefined)
+		const text = definedValues.length === 1 ? (node.url ?? node.name) : undefined
+		return text ?? toNodeLd(node)
+	})
+	return values.length === 1 && is.string(values[0]) ? values[0] : nonEmpty(values)
+}
+
 // ─── Person Construction ────────────────────────────────────────────
 
 /**
  * Build a codemeta JSON-LD Person or Organization from flexible inputs. Returns
- * undefined if no identifying information (name, givenName+familyName, or
- * email) is present.
+ * undefined if no identifying information (name, givenName+familyName, email,
+ * or id) is present.
  *
  * Works with person shapes from any metascope source — the caller maps
  * source-specific field names into this common parameter object.
  */
 export function toPersonOrOrgLd(options: {
 	affiliation?: string
+	contactPoint?: CodeMetaJsonNode[]
 	email?: string
 	familyName?: string
 	givenName?: string
@@ -75,13 +145,17 @@ export function toPersonOrOrgLd(options: {
 	const hasGivenName = is.nonEmptyStringAndNotWhitespace(options.givenName)
 	const hasFamilyName = is.nonEmptyStringAndNotWhitespace(options.familyName)
 	const hasEmail = is.nonEmptyStringAndNotWhitespace(options.email)
+	const hasId = is.nonEmptyStringAndNotWhitespace(options.id)
+	const isDescribed = hasName || hasGivenName || hasFamilyName || hasEmail
 
-	if (!hasName && !hasGivenName && !hasFamilyName && !hasEmail) {
+	if (!isDescribed && !hasId) {
 		return undefined
 	}
 
-	const person: CodemetaPersonOrOrgLd = { '@type': options.type ?? 'Person' }
-	if (is.nonEmptyStringAndNotWhitespace(options.id)) {
+	// An id alone doesn't tell a person from an organization
+	const type = options.type ?? (isDescribed ? 'Person' : undefined)
+	const person: CodemetaPersonOrOrgLd = type === undefined ? {} : { '@type': type }
+	if (hasId) {
 		person['@id'] = options.id
 	}
 
@@ -109,14 +183,18 @@ export function toPersonOrOrgLd(options: {
 		person.affiliation = { '@type': 'Organization', name: options.affiliation }
 	}
 
+	if (options.contactPoint !== undefined) {
+		person.contactPoint = options.contactPoint.map((node) => toNodeLd(node))
+	}
+
 	return person
 }
 
 /**
- * Deduplicate persons by name (case-insensitive, trimmed), keeping the first
- * occurrence unless that name identifies conflicting people or organizations.
- * Callers should place higher-priority sources first. Returns undefined if
- * empty.
+ * Deduplicate persons by name (case-insensitive, trimmed), or else by email or
+ * id, keeping the first occurrence unless that name identifies conflicting
+ * people or organizations. Callers should place higher-priority sources first.
+ * Returns undefined if empty.
  */
 export function deduplicatePersonsOrOrgs(
 	persons: CodemetaPersonOrOrgLd[],
@@ -124,7 +202,13 @@ export function deduplicatePersonsOrOrgs(
 	const groups = new Map<string, CodemetaPersonOrOrgLd[]>()
 	for (const person of persons) {
 		const fullName = [person.givenName, person.familyName].filter(Boolean).join(' ')
-		const key = (person.name ?? (fullName === '' ? undefined : fullName) ?? person.email ?? '')
+		const key = (
+			person.name ??
+			(fullName === '' ? undefined : fullName) ??
+			person.email ??
+			person['@id'] ??
+			''
+		)
 			.toLowerCase()
 			.trim()
 		if (key.length === 0) {

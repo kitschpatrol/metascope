@@ -4,7 +4,7 @@
 /* eslint-disable ts/naming-convention */
 
 /**
- * CodeMeta 3.0 JSON-LD template.
+ * CodeMeta 4.0 JSON-LD template.
  *
  * Generates a valid codemeta.json (https://codemeta.github.io/) by cascading
  * data from all available metascope sources.
@@ -27,6 +27,11 @@
  * For **codemeta-specific fields** that only exist in codemeta.json
  * (developmentStatus, funding, buildInstructions, …) the existing codemeta.json
  * is the source of truth.
+ *
+ * CodeMeta 4.0 has no term for development dependencies, so the ones in
+ * manifests are left out. If no manifest lists any, the `softwareSuggestions`
+ * of an older codemeta.json become `relatedSoftware`. The `codemetaJson`
+ * template still lists either of them as `softwareSuggestions`.
  *
  * The GitHub-oriented metadata.json format supplies descriptions, homepages,
  * keywords, and repository URLs as additional sources in the cascade.
@@ -51,6 +56,8 @@ import {
 	mergeCodemetaDependencies,
 	resolvePersonsOrOrgs,
 	toDependencyLd,
+	toNodeLd,
+	toNodesOrStringsLd,
 	toPersonOrOrgLd,
 	toSpdxLicenseUrl,
 } from '../utilities/codemeta-helpers'
@@ -543,7 +550,6 @@ export const codemeta = defineTemplate(
 			arduino,
 			cargo,
 			cinder,
-			gem,
 			goGoMod,
 			javaPomXml,
 			nodePackageJson,
@@ -576,22 +582,21 @@ export const codemeta = defineTemplate(
 				: mergeCodemetaDependencies(fromOtherManifests, codemetaRequirements),
 		)
 
-		const developmentDependencies = collectDevelopmentDependencies({
-			cargo,
-			gem,
-			javaPomXml,
-			nodePackageJson,
-			rubyGemspec,
-		})
+		// CodeMeta 4.0 removed softwareSuggestions. A manifest remains the record of
+		// its development dependencies, but without one an older codemeta.json may
+		// be the only place that lists them, so they become related software.
+		const hasDevelopmentDependencies =
+			collectDevelopmentDependencies({ javaPomXml, nodePackageJson, rubyGemspec, rustCargoToml })
+				.length > 0
+		const formerSuggestions = hasDevelopmentDependencies ? [] : (cm?.data.softwareSuggestions ?? [])
 
-		const codemetaSuggestions = cm?.data.softwareSuggestions?.map((d) => codemetaDependencyToLd(d))
-
-		const softwareSuggestions =
-			developmentDependencies.length > 0
-				? deduplicateDependencies(
-						addCodemetaDependencyAuthors(developmentDependencies, codemetaSuggestions ?? []),
-					)
-				: codemetaSuggestions
+		const relatedSoftware = toNodesOrStringsLd([
+			// Plain strings are IRIs here, so a name needs a node of its own
+			...(cm?.data.relatedSoftware ?? []).map((node) =>
+				node.name === undefined ? node : { ...node, type: node.type ?? 'SoftwareApplication' },
+			),
+			...formerSuggestions.map((d) => codemetaDependencyToLd(d)),
+		])
 
 		// ── Dates ───────────────────────────────────────────────────
 
@@ -705,13 +710,52 @@ export const codemeta = defineTemplate(
 
 		const continuousIntegration = pom?.data.ciManagementUrl ?? cm?.data.continuousIntegration
 
-		const softwareHelp = cargo?.data.documentation ?? cm?.data.softwareHelp
+		const documentationUrl = [
+			caseInsensitiveLookup(pyproject?.data.project?.urls, 'documentation'),
+			poetry?.documentation,
+			caseInsensitiveLookup(setupPy?.data.project_urls, 'documentation'),
+			caseInsensitiveLookup(setupConfig?.data.project_urls, 'documentation'),
+			caseInsensitiveLookup(pkgInfo?.data.project_urls, 'documentation'),
+			cargo?.data.documentation,
+			gem?.data.metadata.documentation_uri,
+			publiccode?.data.description?.documentation,
+		]
+			.map((link) => link?.trim())
+			.find((link) => is.nonEmptyString(link))
+
+		// A manifest's link replaces a single link in codemeta.json, which may be the
+		// manifest's previous one. Manifests have no room for several links or for a
+		// description of the page, so those are kept, even if one of them is outdated.
+		const codemetaDocumentation = toNodesOrStringsLd(cm?.data.documentation)
+		const isDocumentationUrlListed = cm?.data.documentation?.some((node) =>
+			[node.id, node.name, node.url].includes(documentationUrl),
+		)
+		const documentation =
+			documentationUrl === undefined || isDocumentationUrlListed
+				? codemetaDocumentation
+				: Array.isArray(codemetaDocumentation)
+					? [documentationUrl, ...codemetaDocumentation]
+					: documentationUrl
+
+		// Before CodeMeta 4.0 the documentation link in Cargo.toml was written here
+		const softwareHelp =
+			cm?.data.softwareHelp === cargo?.data.documentation ? undefined : cm?.data.softwareHelp
 
 		// ── Codemeta-specific (preserved from existing codemeta.json) ───
 
 		const developmentStatus = publiccode?.data.developmentStatus ?? cm?.data.developmentStatus
 
-		const funding = cm?.data.funding
+		const featureList =
+			nonEmpty(publiccode?.data.description?.features ?? []) ?? cm?.data.featureList
+
+		const alternateName = cm?.data.alternateName
+		const archivedAt = cm?.data.archivedAt
+		const citeAsID = cm?.data.citeAsID
+		const citeWith = toNodesOrStringsLd(cm?.data.citeWith)
+		const contactPoint = cm?.data.contactPoint?.map((node) => toNodeLd(node))
+		const creditText = cm?.data.creditText
+		const encodingFormat = cm?.data.encodingFormat
+		const funding = toNodesOrStringsLd(cm?.data.funding)
 		const buildInstructions = cm?.data.buildInstructions
 		const readme =
 			readmeUrl(
@@ -733,20 +777,27 @@ export const codemeta = defineTemplate(
 		// ── Build the JSON-LD object ────────────────────────────────
 
 		return stripUndefined({
-			'@context': 'https://w3id.org/codemeta/3.1',
+			'@context': 'https://w3id.org/codemeta/4.0',
 			'@type': 'SoftwareSourceCode',
+			alternateName,
 			// Application
 			applicationCategory: appCategory,
 			applicationSubCategory: appSubCategory,
+			archivedAt,
 			// People
 			author,
 			buildInstructions,
+			// Citation
+			citeAsID,
+			citeWith,
 			// Source code
 			codeRepository,
+			contactPoint,
 			continuousIntegration,
 			contributor,
 			copyrightHolder,
 			copyrightYear: toCopyrightYear(copyrightYear),
+			creditText,
 			// Dates
 			dateCreated: toDateOnly(dateCreated),
 			dateModified: toDateOnly(dateModified),
@@ -754,7 +805,10 @@ export const codemeta = defineTemplate(
 			description,
 			// Development
 			developmentStatus,
+			documentation,
 			downloadUrl,
+			encodingFormat,
+			featureList,
 			funder,
 			funding,
 			identifier,
@@ -772,12 +826,12 @@ export const codemeta = defineTemplate(
 			programmingLanguage,
 			readme,
 			relatedLink,
+			relatedSoftware,
 			releaseNotes,
 			runtimePlatform,
 			softwareHelp,
 			// Dependencies
 			softwareRequirements,
-			softwareSuggestions,
 			// Software type
 			targetProduct,
 			// URLs
@@ -869,6 +923,7 @@ function codemetaPersonsOrOrgsToLd(
 		.map((p) =>
 			toPersonOrOrgLd({
 				affiliation: p.affiliation,
+				contactPoint: p.contactPoint,
 				email: p.email,
 				familyName: p.familyName,
 				givenName: p.givenName,
@@ -912,17 +967,6 @@ function collectRuntimeDependencies(sources: {
 		typeof firstOf<{ data: { dependencies: Array<{ name: string; version?: string }> } }>
 	>
 	cinder: ReturnType<typeof firstOf<{ data: { requires: string[] } }>>
-	gem: ReturnType<
-		typeof firstOf<{
-			data: {
-				dependencies: Array<{
-					name: string
-					requirements: string[]
-					type: 'development' | 'runtime'
-				}>
-			}
-		}>
-	>
 	goGoMod: MetadataContext['goGoMod']
 	javaPomXml: MetadataContext['javaPomXml']
 	nodePackageJson: MetadataContext['nodePackageJson']
@@ -1044,27 +1088,34 @@ function collectRuntimeDependencies(sources: {
 }
 
 /**
+ * Collect what CodeMeta called `softwareSuggestions` until version 4.0 removed
+ * the term. Manifests list every development dependency, so they replace
+ * codemeta.json entries, keeping only the authors they can't declare.
+ */
+export function collectSoftwareSuggestions(
+	context: MetadataContext,
+): CodemetaDependencyLd[] | undefined {
+	const developmentDependencies = collectDevelopmentDependencies(context)
+	const codemetaSuggestions = (firstOf(context.codemetaJson)?.data.softwareSuggestions ?? []).map(
+		(d) => codemetaDependencyToLd(d),
+	)
+
+	return developmentDependencies.length > 0
+		? deduplicateDependencies(
+				addCodemetaDependencyAuthors(developmentDependencies, codemetaSuggestions),
+			)
+		: codemetaSuggestions
+}
+
+/**
  * Collect dev dependencies from ecosystem sources.
  */
-function collectDevelopmentDependencies(sources: {
-	cargo: ReturnType<
-		typeof firstOf<{ data: { devDependencies: Array<{ name: string; version?: string }> } }>
-	>
-	gem: ReturnType<
-		typeof firstOf<{
-			data: {
-				dependencies: Array<{
-					name: string
-					requirements: string[]
-					type: 'development' | 'runtime'
-				}>
-			}
-		}>
-	>
-	javaPomXml: MetadataContext['javaPomXml']
-	nodePackageJson: MetadataContext['nodePackageJson']
-	rubyGemspec: MetadataContext['rubyGemspec']
-}): CodemetaDependencyLd[] {
+function collectDevelopmentDependencies(
+	sources: Pick<
+		MetadataContext,
+		'javaPomXml' | 'nodePackageJson' | 'rubyGemspec' | 'rustCargoToml'
+	>,
+): CodemetaDependencyLd[] {
 	const dependencies: CodemetaDependencyLd[] = []
 
 	// Node devDependencies
@@ -1076,7 +1127,7 @@ function collectDevelopmentDependencies(sources: {
 
 	// Rust dev-dependencies
 	dependencies.push(
-		...(sources.cargo?.data.devDependencies ?? []).map((d) =>
+		...(firstOf(sources.rustCargoToml)?.data.devDependencies ?? []).map((d) =>
 			toDependencyLd(d.name, { version: d.version }),
 		),
 	)

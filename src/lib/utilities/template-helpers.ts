@@ -332,13 +332,15 @@ export function toBasicLicenses(
 type CodeMetaPersonOrOrg = NonNullable<CodeMetaJson['author']>[number]
 
 /**
- * Extract a display name from a `CodeMetaPersonOrOrg`.
+ * Extract a display name from a `CodeMetaPersonOrOrg`, or else the id of one
+ * that's only given as a link.
  */
 function toBasicName(basicPersonOrOrg: CodeMetaPersonOrOrg | undefined): string | undefined {
 	return basicPersonOrOrg === undefined
 		? undefined
 		: (basicPersonOrOrg.name ??
-				toDelimitedString([basicPersonOrOrg.givenName, basicPersonOrOrg.familyName], ' '))
+				toDelimitedString([basicPersonOrOrg.givenName, basicPersonOrOrg.familyName], ' ') ??
+				basicPersonOrOrg.id)
 }
 
 /**

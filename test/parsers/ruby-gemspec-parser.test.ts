@@ -42,6 +42,24 @@ describe('parseGemspec', () => {
 		expect(result.authors).toEqual(expect.arrayContaining([expect.any(String)]))
 	})
 
+	it('should skip strings with placeholders', async () => {
+		const result = await parseGemspec(
+			[
+				'Gem::Specification.new do |s|',
+				'  s.name = "tides"',
+				'  s.version = "1.#{MINOR}"',
+				'  s.metadata = { "documentation_uri" => "#{s.homepage}/docs" }',
+				'  s.add_dependency "waves", "= #{s.version}"',
+				'end',
+			].join('\n'),
+		)
+
+		expect(result.name).toBe('tides')
+		expect(result.version).toBeUndefined()
+		expect(result.metadata).toEqual({})
+		expect(result.dependencies).toEqual([{ name: 'waves', requirements: [], type: 'runtime' }])
+	})
+
 	it('should parse all 196 fixtures without throwing', async () => {
 		const entries = await readdir(fixturesDirectory, { withFileTypes: true })
 		const directories = entries.filter((entry) => entry.isDirectory())

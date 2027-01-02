@@ -1,5 +1,5 @@
 {
-	"@context": "https://w3id.org/codemeta/3.1",
+	"@context": "https://w3id.org/codemeta/4.0",
 	"@type": "SoftwareSourceCode",
 	"author": [
 		{
@@ -214,113 +214,6 @@
 			"@type": "SoftwareApplication",
 			"name": "zod",
 			"version": "^4.6.7"
-		}
-	],
-	"softwareSuggestions": [
-		{
-			"@type": "SoftwareApplication",
-			"name": "@arethetypeswrong/core",
-			"version": "^0.18.5"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "@fast-csv/parse",
-			"version": "^6.2.3"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "@kitschpatrol/chagent",
-			"version": "^0.11.0"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "@kitschpatrol/shared-config",
-			"version": "^8.16.0"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "@types/jsonld",
-			"version": "^1.5.15"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "@types/picomatch",
-			"version": "^4.0.3"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "@types/semver",
-			"version": "^7.8.0"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "brewpub",
-			"version": "^0.5.2"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "bumpp",
-			"version": "^12.3.0"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "jsonld",
-			"version": "^9.0.0"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "mdat-plugin-cli-help",
-			"version": "^3.5.0"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "msw",
-			"version": "^3.0.13"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "publint",
-			"version": "^0.3.25"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "shx",
-			"version": "^0.4.0"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "spdx-license-list",
-			"version": "^6.12.0"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "tree-sitter-python",
-			"version": "^0.25.0"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "tree-sitter-ruby",
-			"version": "^0.23.1"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "tsdown",
-			"version": "^0.23.13"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "tsx",
-			"version": "^4.23.16"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "typescript",
-			"version": "~6.0.3"
-		},
-		{
-			"@type": "SoftwareApplication",
-			"name": "vitest",
-			"version": "^5.1.2"
 		}
 	],
 	"url": "https://github.com/kitschpatrol/metascope",

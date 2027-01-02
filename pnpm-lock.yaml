@@ -255,7 +255,7 @@ importers:
         version: 2.4.0
       plist:
         specifier: ^6.0.3
-        version: 6.0.3
+        version: 6.0.5
       pretty-ms:
         specifier: ^10.0.0
         version: 10.0.0
@@ -1198,8 +1198,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@isaacs/nonrecursive-glob-match@1.1.14':
-    resolution: {integrity: sha512-eqjzNmPw1AyLqUOgS+CPLPCYk05vmZ1yXZeUg+Mv0Fg2YTCtPWVT87/Mf9Ybmhdvp4MSpUQofsme45w6pj+p9Q==}
+  '@isaacs/nonrecursive-glob-match@1.1.15':
+    resolution: {integrity: sha512-k5L4bTNYePBv0vodIwXOLYyhJRHKI+V0imNgqVNZSAPf7m7Lsrt+4LwmiPAUAkFeNl/d5/V9c59S/IPSreedNg==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -4922,8 +4922,8 @@ packages:
     resolution: {integrity: sha512-RbXXDtOw7DlOUi2yDP0b9TBF67AV1LHDp6uR6hCLxJ08WI4TKCt7PqcFNKtOWNG9t3la1CEZ6cn0GMcnYXFBaA==}
     engines: {node: '>=18'}
 
-  plist@6.0.3:
-    resolution: {integrity: sha512-86p+EXBaieSd4pmY6g+dQTiuQ0nrYqomVGiMxuMR/umUufHs/kQyLzbsPIK7yK8XqIM1iEc7AZ7Aanp6IR3Oug==}
+  plist@6.0.5:
+    resolution: {integrity: sha512-8lkAnk20p8tA4oBz/yM+y54rqKHtJMhSIDP9hfy5PK8POU0Vy5k24lsLcdVqV5w2Gpfvk0CdZR7iD9ZJCo33aA==}
     engines: {node: '>=18'}
 
   plur@7.0.0:
@@ -7100,7 +7100,7 @@ snapshots:
     optionalDependencies:
       '@types/node': 24.13.6
 
-  '@isaacs/nonrecursive-glob-match@1.1.14': {}
+  '@isaacs/nonrecursive-glob-match@1.1.15': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -11287,7 +11287,7 @@ snapshots:
 
   minimatch@11.0.31:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.14
+      '@isaacs/nonrecursive-glob-match': 1.1.15
       brace-expansion: 5.1.6
 
   minimatch@3.1.5:
@@ -11632,7 +11632,7 @@ snapshots:
       '@xmldom/xmldom': 0.9.12
       xmlbuilder: 15.1.1
 
-  plist@6.0.3:
+  plist@6.0.5:
     dependencies:
       '@xmldom/xmldom': 0.9.12
       xmlbuilder: 15.1.1
