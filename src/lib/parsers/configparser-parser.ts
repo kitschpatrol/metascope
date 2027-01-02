@@ -1,6 +1,7 @@
 const SECTION_HEADER_REGEX = /^\[([^\]]+)\]/v
 const LEADING_WHITESPACE_REGEX = /^\s/v
 const KEY_VALUE_PAIR_REGEX = /^([^=:]+)[=:](.*)$/v
+const COMMENT_REGEX = /^\s*[#;]/v
 
 /**
  * Parse a ConfigParser-style INI file into sections with key-value pairs.
@@ -16,7 +17,7 @@ export function parseConfigparser(content: string): Record<string, Record<string
 		const trimmed = line.trimEnd()
 
 		// Skip empty lines and comments
-		if (trimmed === '' || trimmed.startsWith('#') || trimmed.startsWith(';')) {
+		if (trimmed === '' || COMMENT_REGEX.test(trimmed)) {
 			continue
 		}
 
