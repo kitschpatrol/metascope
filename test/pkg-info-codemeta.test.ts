@@ -93,6 +93,10 @@ describe('PKG-INFO in the codemeta template', () => {
 			),
 			source: 'pyproject.toml',
 		}
+		const pythonPoetryToml = {
+			data: parsePyprojectToml('[tool.poetry]\nauthors = ["Ada"]\nmaintainers = ["Ada"]'),
+			source: 'pyproject.toml',
+		}
 		const pythonSetupPy = {
 			data: await parseSetupPy(
 				'setup(author="Ada", maintainer="Ada", license="Apache-2.0", python_requires=">=3.9, <4")',
@@ -105,16 +109,48 @@ describe('PKG-INFO in the codemeta template', () => {
 		}
 		const people = [{ '@type': 'Person', name: 'Ada' }]
 
-		for (const manifest of [{ pythonPyprojectToml }, { pythonSetupPy }, { pythonSetupCfg }]) {
+		for (const manifest of [
+			{ pythonPyprojectToml },
+			{ pythonPyprojectToml: pythonPoetryToml },
+			{ pythonSetupPy },
+			{ pythonSetupCfg },
+		]) {
 			const result = codemeta({ ...emptyContext, pythonPkgInfo, ...manifest }, {})
 			expect(result.author).toEqual(people)
 			expect(result.maintainer).toEqual(people)
+		}
+
+		for (const manifest of [{ pythonPyprojectToml }, { pythonSetupPy }, { pythonSetupCfg }]) {
+			const result = codemeta({ ...emptyContext, pythonPkgInfo, ...manifest }, {})
 			expect(result.license).toBe('https://spdx.org/licenses/Apache-2.0')
 		}
 
 		for (const manifest of [{ pythonPyprojectToml }, { pythonSetupPy }]) {
 			const result = codemeta({ ...emptyContext, pythonPkgInfo, ...manifest }, {})
 			expect(result.runtimePlatform).toEqual(['python >=3.9, <4'])
+		}
+	})
+
+	it('should fill in what the manifests leave out', async () => {
+		const pythonPkgInfo = pkgInfoRecord(
+			'Author: Ada\nMaintainer: Grace\nLicense: MIT\nRequires-Python: >=3.9',
+		)
+		const pythonPyprojectToml = {
+			data: parsePyprojectToml(
+				'[project]\nname = "tides"\n[tool.poetry]\nauthors = []\nmaintainers = []',
+			),
+			source: 'pyproject.toml',
+		}
+		const pythonSetupPy = { data: await parseSetupPy('setup(name="tides")'), source: 'setup.py' }
+		const pythonSetupCfg = { data: parseSetupCfg('[metadata]\nname = tides'), source: 'setup.cfg' }
+
+		for (const manifest of [{ pythonPyprojectToml }, { pythonSetupPy }, { pythonSetupCfg }]) {
+			expect(codemeta({ ...emptyContext, pythonPkgInfo, ...manifest }, {})).toMatchObject({
+				author: [{ name: 'Ada' }],
+				license: 'https://spdx.org/licenses/MIT',
+				maintainer: [{ name: 'Grace' }],
+				runtimePlatform: ['python >=3.9'],
+			})
 		}
 	})
 

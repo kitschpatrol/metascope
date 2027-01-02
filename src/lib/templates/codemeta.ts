@@ -76,6 +76,7 @@ const INFER_TARGET_PRODUCT = false as const
 const PEP508_NAME_REGEX = /^[\w.\-]+/v
 const PEP508_EXTRA_REGEX = /;.*\bextra\s*==/v
 const PERSON_LIST_ENTRY_REGEX = /(?:"[^"]*"|[^",])+/gv
+const EMAIL_REGEX = /^[^\s@]+@\S+$/v
 const NAME_AND_EMAIL_REGEX = /^(?<name>[^<]*)<(?<email>[^>@]+@[^>]+)>/v
 const LICENSE_TEXT_REGEX = /\n|^(?:copyright|permission is hereby granted)\b/iv
 const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/v
@@ -283,6 +284,7 @@ export const codemeta = defineTemplate(
 			...(pyproject?.data.project?.authors ?? []).map((a) =>
 				toPersonOrOrgLd(is.plainObject(a) ? { email: a.email, name: a.name } : { name: a }),
 			),
+			...(poetry?.authors ?? []).map((a) => toPersonOrOrgLd(parsePerson(a))),
 
 			// Python setup.py / setup.cfg
 			...(setupPy?.data.author === undefined || setupPy.data.author === ''
@@ -299,6 +301,7 @@ export const codemeta = defineTemplate(
 
 			// Python PKG-INFO, if the manifests it is generated from don't name the authors
 			...((pyproject?.data.project?.authors ?? []).length > 0 ||
+			(poetry?.authors ?? []).length > 0 ||
 			setupPy?.data.author !== undefined ||
 			setupConfig?.data.author !== undefined
 				? []
@@ -390,6 +393,7 @@ export const codemeta = defineTemplate(
 			...(pyproject?.data.project?.maintainers ?? []).map((m) =>
 				toPersonOrOrgLd(is.plainObject(m) ? { email: m.email, name: m.name } : { name: m }),
 			),
+			...(poetry?.maintainers ?? []).map((m) => toPersonOrOrgLd(parsePerson(m))),
 			...(setupPy?.data.maintainer === undefined || setupPy.data.maintainer === ''
 				? []
 				: [
@@ -407,6 +411,7 @@ export const codemeta = defineTemplate(
 						}),
 					]),
 			...((pyproject?.data.project?.maintainers ?? []).length > 0 ||
+			(poetry?.maintainers ?? []).length > 0 ||
 			setupPy?.data.maintainer !== undefined ||
 			setupConfig?.data.maintainer !== undefined
 				? []
@@ -833,17 +838,20 @@ function pkgInfoPersons(
 }
 
 /**
- * Parse a comma-separated list of people, each given as `Name <email>`, an
- * email or a name. Commas in quotes are part of a name.
+ * Parse a comma-separated list of people. Commas in quotes are part of a name.
  */
 function parsePersonList(list: string | undefined): Array<{ email: string; name: string }> {
-	return (list?.match(PERSON_LIST_ENTRY_REGEX) ?? []).map((entry) => {
-		const text = entry.replaceAll('"', '').trim()
-		const { email = '', name = '' } =
-			NAME_AND_EMAIL_REGEX.exec(text)?.groups ??
-			(text.includes('@') ? { email: text } : { name: text })
-		return { email, name: name.trim() }
-	})
+	return (list?.match(PERSON_LIST_ENTRY_REGEX) ?? []).map((entry) =>
+		parsePerson(entry.replaceAll('"', '').trim()),
+	)
+}
+
+/** Parse a person given as `Name <email>`, an email or a name. */
+function parsePerson(text: string): { email: string; name: string } {
+	const { email = '', name = '' } =
+		NAME_AND_EMAIL_REGEX.exec(text)?.groups ??
+		(EMAIL_REGEX.test(text) ? { email: text } : { name: text })
+	return { email, name: name.trim() }
 }
 
 /**
