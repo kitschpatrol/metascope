@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { resetMatchCache } from '../../src/lib/file-matching'
 import { parse, pythonPkgInfoSource } from '../../src/lib/sources/python-pkg-info'
 
+// Fixture repository names and contents: cspell:ignore foutaise texttable
 const fixturesDirectory = resolve('test/fixtures/python-pkg-info')
 
 describe('pythonPkgInfo source', () => {
@@ -58,6 +59,34 @@ describe('parse', () => {
 		expect(result.metadata_version).toBe('2.1')
 	})
 
+	it('should read header names in any case', () => {
+		const result = parse(
+			[
+				'Name: tides',
+				'Home-Page: https://example.com',
+				'Author-Email: ada@example.com',
+				'MAINTAINER-EMAIL: grace@example.com',
+				'Download-url: https://example.com/tides.tar.gz',
+				'Requires-dist: numpy',
+				'classifier: Development Status :: 4 - Beta',
+			].join('\n'),
+		)
+
+		expect(result.home_page).toBe('https://example.com')
+		expect(result.author_email).toBe('ada@example.com')
+		expect(result.maintainer_email).toBe('grace@example.com')
+		expect(result.download_url).toBe('https://example.com/tides.tar.gz')
+		expect(result.requires_dist).toEqual(['numpy'])
+		expect(result.classifiers).toEqual(['Development Status :: 4 - Beta'])
+	})
+
+	it('should read the License-Expression of current metadata versions', () => {
+		const result = parse('Name: tides\nLicense-Expression: MIT OR Apache-2.0\n')
+
+		expect(result.license_expression).toBe('MIT OR Apache-2.0')
+		expect(result.license).toBeUndefined()
+	})
+
 	it('should parse keywords', () => {
 		const content = readFileSync(resolve(fixturesDirectory, 'basic/PKG-INFO'), 'utf8')
 		const result = parse(content)
@@ -102,6 +131,34 @@ describe('parse', () => {
 		expect(result.long_description).toContain('longer description')
 	})
 
+	it('should read the long_description of an older file from its header', () => {
+		const content = readFileSync(resolve(fixturesDirectory, 'foutaise-texttable/PKG-INFO'), 'utf8')
+		const result = parse(content)
+
+		expect(result.long_description).toBe(
+			'texttable is a module to generate a formatted text table, using ASCII\ncharacters.',
+		)
+	})
+
+	it('should keep both parts of a long_description that is cut in two by a blank line', () => {
+		expect(parse('Description: Tides\n\nPredicts tides.\n').long_description).toBe(
+			'Tides\n\nPredicts tides.',
+		)
+	})
+
+	it.each(['Description: UNKNOWN\n', '\nUNKNOWN\n\n'])(
+		'should skip an UNKNOWN long_description: %j',
+		(description) => {
+			expect(parse(`Name: tides\n${description}`).long_description).toBeUndefined()
+		},
+	)
+
+	it('should read a file with Windows line endings like any other', () => {
+		const content = readFileSync(resolve(fixturesDirectory, 'basic/PKG-INFO'), 'utf8')
+
+		expect(parse(content.replaceAll('\n', '\r\n'))).toEqual(parse(content))
+	})
+
 	it('should skip UNKNOWN values', () => {
 		const content = readFileSync(resolve(fixturesDirectory, 'axel-events-axel/PKG-INFO'), 'utf8')
 		const result = parse(content)
@@ -109,6 +166,16 @@ describe('parse', () => {
 		expect(result.name).toBe('axel')
 		expect(result.author).toBe('Adrian Cristea')
 		expect(result.home_page).toBeUndefined()
+		expect(result.platforms).toEqual([])
+	})
+
+	it('should read the headers after a multi-line description', () => {
+		const content = readFileSync(resolve(fixturesDirectory, 'axel-events-axel/PKG-INFO'), 'utf8')
+		const result = parse(content)
+
+		expect(result.keywords).toEqual(['event raise handle'])
+		expect(result.classifiers).toContain('License :: OSI Approved :: MIT License')
+		expect(result.classifiers).toHaveLength(8)
 	})
 
 	it('should parse a real-world PKG-INFO (bflb-mcu-tool)', () => {

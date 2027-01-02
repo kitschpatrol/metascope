@@ -27,6 +27,7 @@ const pkgInfoDataSchema = z.object({
 	home_page: optionalUrl,
 	keywords: z.array(z.string()).optional(),
 	license: nonEmptyString,
+	license_expression: nonEmptyString,
 	long_description: nonEmptyString,
 	maintainer: nonEmptyString,
 	maintainer_email: nonEmptyString,
@@ -48,20 +49,21 @@ export type PythonPkgInfoData = OneOrMany<SourceRecord<PkgInfo>> | undefined
 
 /** Simple header-to-field mappings. */
 const HEADER_MAP: Record<string, keyof PkgInfo> = {
-	Author: 'author',
-	'Author-email': 'author_email',
-	'Description-Content-Type': 'description_content_type',
-	'Download-URL': 'download_url',
-	'Home-Page': 'home_page',
-	'Home-page': 'home_page',
-	License: 'license',
-	Maintainer: 'maintainer',
-	'Maintainer-email': 'maintainer_email',
-	'Metadata-Version': 'metadata_version',
-	Name: 'name',
-	'Requires-Python': 'requires_python',
-	Summary: 'summary',
-	Version: 'version',
+	author: 'author',
+	'author-email': 'author_email',
+	description: 'long_description',
+	'description-content-type': 'description_content_type',
+	'download-url': 'download_url',
+	'home-page': 'home_page',
+	license: 'license',
+	'license-expression': 'license_expression',
+	maintainer: 'maintainer',
+	'maintainer-email': 'maintainer_email',
+	'metadata-version': 'metadata_version',
+	name: 'name',
+	'requires-python': 'requires_python',
+	summary: 'summary',
+	version: 'version',
 }
 
 // ─── Parser ──────────────────────────────────────────────────────────────────
@@ -70,11 +72,12 @@ const HEADER_MAP: Record<string, keyof PkgInfo> = {
  * Parse a PKG-INFO or METADATA file and return structured metadata.
  *
  * Handles RFC 822-style headers with multi-value fields (Classifier,
- * Requires-Dist, Project-URL, Platform), continuation lines, and the body
- * section as long_description.
+ * Requires-Dist, Project-URL, Platform), continuation lines, and the long
+ * description, which is in the body or, in older files, in a header.
  */
 export function parse(source: string): PkgInfo {
-	const headers = parseRfc822Headers(source)
+	const content = source.replaceAll('\r\n', '\n')
+	const headers = parseRfc822Headers(content)
 
 	const data: PkgInfo = {
 		author: undefined,
@@ -86,6 +89,7 @@ export function parse(source: string): PkgInfo {
 		home_page: undefined,
 		keywords: undefined,
 		license: undefined,
+		license_expression: undefined,
 		long_description: undefined,
 		maintainer: undefined,
 		maintainer_email: undefined,
@@ -108,26 +112,26 @@ export function parse(source: string): PkgInfo {
 	}
 
 	// Also map Summary → description for convenience
-	if (headers.Summary !== undefined && headers.Summary !== '' && headers.Summary !== 'UNKNOWN') {
-		data.description = headers.Summary
+	if (headers.summary !== undefined && headers.summary !== '' && headers.summary !== 'UNKNOWN') {
+		data.description = headers.summary
 	}
 
 	// Keywords — comma-separated
-	if (headers.Keywords !== undefined && headers.Keywords !== '' && headers.Keywords !== 'UNKNOWN') {
-		data.keywords = splitCommaSeparated(headers.Keywords)
+	if (headers.keywords !== undefined && headers.keywords !== '' && headers.keywords !== 'UNKNOWN') {
+		data.keywords = splitCommaSeparated(headers.keywords)
 	}
 
 	// Classifiers — multi-value
-	data.classifiers = splitMultiValues(headers.Classifier)
+	data.classifiers = splitMultiValues(headers.classifier)
 
 	// Platforms — multi-value
-	data.platforms = splitMultiValues(headers.Platform)
+	data.platforms = splitMultiValues(headers.platform).filter((platform) => platform !== 'UNKNOWN')
 
 	// Requires-Dist — multi-value
-	data.requires_dist = splitMultiValues(headers['Requires-Dist'])
+	data.requires_dist = splitMultiValues(headers['requires-dist'])
 
 	// Project-URL — multi-value "Label, URL" format
-	const projectUrl = headers['Project-URL']
+	const projectUrl = headers['project-url']
 	if (projectUrl !== undefined && projectUrl !== '') {
 		for (const line of splitMultiValues(projectUrl)) {
 			const commaIndex = line.indexOf(', ')
@@ -143,8 +147,13 @@ export function parse(source: string): PkgInfo {
 		}
 	}
 
-	// Long description from body
-	data.long_description = extractRfc822Body(source)
+	// Long description from body. If the header has one as well, a stray blank
+	// line ended the headers too early, so keep both.
+	const body = extractRfc822Body(content)
+	if (body !== undefined && body !== 'UNKNOWN') {
+		data.long_description =
+			data.long_description === undefined ? body : `${data.long_description}\n\n${body}`
+	}
 
 	return pkgInfoDataSchema.parse(data)
 }

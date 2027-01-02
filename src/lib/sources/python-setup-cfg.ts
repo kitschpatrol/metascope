@@ -126,7 +126,7 @@ export function parse(source: string): SetupCfg {
 
 	// Python_requires — version constraint in [options]
 	if (is.nonEmptyString(options.python_requires)) {
-		data.python_requires = options.python_requires
+		data.python_requires = splitMultiline(options.python_requires).join(' ')
 	}
 
 	// Extras_require — [options.extras_require] section

@@ -16,7 +16,7 @@ Each `licenseFile` record retains its source path and a `data.type` discriminato
 
 `confidence` is character-bigram Dice similarity, not a probability that the file grants the candidate license. Explicit references use a value of 1. Even a similarity of 0.99 can accompany an added restriction or a negated permission. The candidate's name, SPDX ID, URL, and OSI approval describe the reference template, including when the status is `modified` or `uncertain`.
 
-The CodeMeta template uses a license-file candidate only when `data.type` is `spdx`. Modified and uncertain candidates remain in raw metadata. Explicit declarations from manifests and other higher-priority sources retain their existing precedence.
+The CodeMeta template uses a license-file candidate only when `data.type` is `spdx`. Modified and uncertain candidates remain in raw metadata. Explicit declarations from manifests and other higher-priority sources retain their existing precedence. The exception is free text in the `License` header of a PKG-INFO file, which is only used if no other source has a license. If it is a whole license text, it has to match a template exactly.
 
 `exact` means equality after Metascope's normalization, which ignores case, whitespace, copyright lines, URLs, email addresses, Markdown heading markers and tables, brackets, parentheses, and leading YAML front matter. It does not implement all SPDX matching rules or establish legal equivalence. A `modified` result can reflect a typo or a substantive change; it does not distinguish them. Identical templates and shared URLs use the existing deterministic preference for modern IDs, including `-only` before `-or-later`; the license body alone may not resolve that distinction.
 

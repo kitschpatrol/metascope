@@ -86,6 +86,12 @@ describe('parse', () => {
 		expect(result.python_requires).toBe('>=3.8')
 	})
 
+	it('should join a Python version written over several lines', () => {
+		const result = parseSetupCfg('[options]\npython_requires =\n    >=3.7,\n    <4')
+
+		expect(result.python_requires).toBe('>=3.7, <4')
+	})
+
 	it('should parse extras_require from [options.extras_require]', () => {
 		const content = readFileSync(resolve(fixturesDirectory, 'basic/setup.cfg'), 'utf8')
 		const result = parseSetupCfg(content)

@@ -34,6 +34,14 @@ describe('parseConfigparser', () => {
 		expect(classifiers).toContain('Development Status :: 5 - Production/Stable')
 	})
 
+	it('should ignore comments, also between the lines of a value', () => {
+		const sections = parseConfigparser(
+			'# a = 1\n[options]\n; b = 2\nrequires =\n    requests\n    # c = 3\n\t; d = 4\n# e = 5\n    click # f = 6',
+		)
+
+		expect(sections).toEqual({ options: { requires: 'requests\nclick # f = 6' } })
+	})
+
 	it('should parse all fixtures without throwing', async () => {
 		const entries = await readdir(fixturesDirectory, { withFileTypes: true })
 		const directories = entries.filter((entry) => entry.isDirectory())
