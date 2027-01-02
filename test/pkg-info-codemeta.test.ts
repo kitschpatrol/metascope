@@ -104,7 +104,9 @@ describe('PKG-INFO in the codemeta template', () => {
 			source: 'setup.py',
 		}
 		const pythonSetupCfg = {
-			data: parseSetupCfg('[metadata]\nauthor = Ada\nmaintainer = Ada\nlicense = Apache-2.0'),
+			data: parseSetupCfg(
+				'[metadata]\nauthor = Ada\nmaintainer = Ada\nlicense = Apache-2.0\n[options]\npython_requires = >=3.9, <4',
+			),
 			source: 'setup.cfg',
 		}
 		const people = [{ '@type': 'Person', name: 'Ada' }]
@@ -123,10 +125,6 @@ describe('PKG-INFO in the codemeta template', () => {
 		for (const manifest of [{ pythonPyprojectToml }, { pythonSetupPy }, { pythonSetupCfg }]) {
 			const result = codemeta({ ...emptyContext, pythonPkgInfo, ...manifest }, {})
 			expect(result.license).toBe('https://spdx.org/licenses/Apache-2.0')
-		}
-
-		for (const manifest of [{ pythonPyprojectToml }, { pythonSetupPy }]) {
-			const result = codemeta({ ...emptyContext, pythonPkgInfo, ...manifest }, {})
 			expect(result.runtimePlatform).toEqual(['python >=3.9, <4'])
 		}
 	})

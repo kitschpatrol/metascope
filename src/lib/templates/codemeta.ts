@@ -497,10 +497,14 @@ export const codemeta = defineTemplate(
 				...(setupPy?.data.python_requires === undefined || setupPy.data.python_requires === ''
 					? []
 					: [`python ${setupPy.data.python_requires}`]),
+				...(setupConfig?.data.python_requires === undefined
+					? []
+					: [`python ${setupConfig.data.python_requires}`]),
 				// PKG-INFO repeats the versions above, sometimes in another spelling
 				...(pkgInfo?.data.requires_python === undefined ||
 				pyproject?.data.project?.requiresPython !== undefined ||
-				setupPy?.data.python_requires !== undefined
+				setupPy?.data.python_requires !== undefined ||
+				setupConfig?.data.python_requires !== undefined
 					? []
 					: [`python ${pkgInfo.data.requires_python}`]),
 				...(gem?.data.required_ruby_version === undefined || gem.data.required_ruby_version === ''
